@@ -25,7 +25,12 @@ M.LANG = "en"
 local strings = {
   en = {
     title        = "CoQ CHESS CLOCK",
-    subtitle     = "tournament clock for phone / desktop",
+    subtitle     = "Chess & Weiqi - works offline",
+    title_tarumt = "CoQ Chess & Weiqi Clock",
+    title_coq    = "CoQ Clock",
+    title_chess  = "Chess Clock",
+    title_weiqi  = "Weiqi/Go Clock",
+    title_mwa    = "MWA Clock",
 
     mode         = "1. TIME MODE",
     timing       = "2. TIME CONTROL",
@@ -99,7 +104,12 @@ local strings = {
   },
   zh = {
     title        = "CoQ 棋钟",
-    subtitle     = "手机 / 电脑都能用的比赛棋钟",
+    subtitle     = "国际象棋与围棋 · 断网可用",
+    title_tarumt = "CoQ 国际象棋 & 围棋棋钟",
+    title_coq    = "CoQ 棋钟",
+    title_chess  = "国际象棋棋钟",
+    title_weiqi  = "围棋棋钟",
+    title_mwa    = "MWA 棋钟",
 
     mode         = "1. 计时模式",
     timing       = "2. 时间设置",

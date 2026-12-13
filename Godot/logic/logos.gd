@@ -14,26 +14,31 @@ const ORDER := ["tarumt", "coq", "chess", "weiqi", "mwa"]
 const FILES := {
 	"tarumt": {
 		"name": "logo.name.tarumt",
+		"title": "title.logo.tarumt",
 		"brand": "res://assets/logo-brand.png",
 		"strip": "res://assets/logo-strip.png",
 	},
 	"coq": {
 		"name": "logo.name.coq",
+		"title": "title.logo.coq",
 		"brand": "res://assets/logos/brand_coq.png",
 		"strip": "res://assets/logos/strip_coq.png",
 	},
 	"chess": {
 		"name": "logo.name.chess",
+		"title": "title.logo.chess",
 		"brand": "res://assets/logos/brand_chess.png",
 		"strip": "res://assets/logos/strip_chess.png",
 	},
 	"weiqi": {
 		"name": "logo.name.weiqi",
+		"title": "title.logo.weiqi",
 		"brand": "res://assets/logos/brand_weiqi.png",
 		"strip": "res://assets/logos/strip_weiqi.png",
 	},
 	"mwa": {
 		"name": "logo.name.mwa",
+		"title": "title.logo.mwa",
 		"brand": "res://assets/logos/brand_mwa.png",
 		"strip": "res://assets/logos/strip_mwa.png",
 	},
@@ -54,6 +59,11 @@ static func next_id(value) -> String:
 
 static func name_key(value) -> String:
 	return str(FILES[normalize(value)]["name"])
+
+
+## 标题词条：TARUMT → 完整名，其余四个各是「CoQ Clock / Chess Clock / Weiqi-Go Clock / MWA Clock」
+static func title_key(value) -> String:
+	return str(FILES[normalize(value)]["title"])
 
 
 static func brand_path(value) -> String:

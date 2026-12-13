@@ -18,6 +18,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const html = read('index.html');
 const css = read('styles.css');
 const app = read('app.js');
+const i18nSrc = read('i18n.js');   // 词条表原文（查 key 是否存在，不用 require）
 const engine = read('engine.js');
 
 /**
@@ -384,7 +385,9 @@ test('首次打开：英文 + Byoyomi 10+3×20，且围棋预设恰好是那 8 �
   assert.ok(/<html lang="en">/.test(html), '静态 HTML 的语言应为英文（默认语言）');
   assert.ok(/id="incSec"[^>]*value="20"/.test(html), '静态 HTML 的读秒输入框应为 20');
   assert.ok(/id="periods"[^>]*value="3"/.test(html), '静态 HTML 的段数输入框应为 3');
-  assert.ok(/data-mode="byoyomi"[^>]*aria-pressed="true"/.test(html), '静态 HTML 应默认选中 Byoyomi');
+  // 模式现在是下拉框：默认值来自存档 / DEFAULTS.mode（byoyomi），选项由 JS 生成
+  assert.ok(/mode: 'byoyomi'/.test(app), 'DEFAULTS.mode 应是 byoyomi');
+  assert.ok(/\.value = cfg\.mode/.test(app), '启动时下拉框应显示当前模式');
   assert.ok(!/id="periodsField"[^>]*hidden/.test(html), 'Byoyomi 是默认模式，段数字段不该默认隐藏');
 });
 
@@ -398,11 +401,10 @@ test('切进 Byoyomi 自动落到默认档 10+3×20（已挑过读秒预设则�
   assert.equal(calls.length, 2,
     'seedByoyomiDefault 应只有定义 1 处 + 模式按钮里调用 1 处（恢复存档时不许 seed）');
 
-  // 3) 接线：在模式按钮的 click 里、syncSetupUI() 之前，且只在「真的变成 Byoyomi」时
-  const handler = new RegExp("\\$\\$\\('#modeGroup \\.seg'\\)\\.forEach\\(function \\(b\\) \\{\\n" +
-    "      b\\.addEventListener\\('click', function \\(\\) \\{([\\s\\S]*?)\\n      \\}\\);").exec(app);
-  assert.ok(handler, '找不到模式按钮的 click 处理函数');
-  const h = handler[1];
+  // 3) 接线：在模式下拉框的 change 里、syncSetupUI() 之前，且只在「真的变成 Byoyomi」时
+  const changeAt = app.indexOf("$('#modeSelect').addEventListener('change'");
+  assert.ok(changeAt > 0, '找不到模式下拉框的 change 处理函数');
+  const h = app.slice(changeAt, changeAt + 1400);
   assert.ok(/var prevMode = cfg\.mode;/.test(h), '模式处理函数应先记下 prevMode 再改 cfg.mode');
   const seedAt = h.indexOf('seedByoyomiDefault()');
   const syncAt = h.indexOf('syncSetupUI()');
@@ -643,6 +645,45 @@ test('站点图标（favicon / iOS 主屏）都指向 logo 资源，且 PNG 已�
   });
 });
 
+test('计时模式是下拉选择（不再是四个按钮），选择会存进设置', () => {
+  // 结构：卡片里是一个 select，原来的 .segmented 按钮组已经删掉
+  assert.ok(/<select id="modeSelect"/.test(html), '设置页应有 #modeSelect 下拉框');
+  assert.ok(!/id="modeGroup"/.test(html), '不应再有 #modeGroup 按钮组');
+  assert.ok(!/class="seg"/.test(html), '不应再有 .seg 模式按钮');
+  // 选项由 engine.js 的 MODES 生成，顺序固定四种
+  assert.ok(/var MODE_ORDER = \[E\.MODES\.FISCHER, E\.MODES\.DELAY, E\.MODES\.BYOYOMI, E\.MODES\.SUDDEN\]/.test(app),
+    'MODE_ORDER 应按引擎的四种模式排列');
+  assert.ok(/function buildModeOptions\(\)/.test(app), '应有 buildModeOptions()');
+  assert.ok(/\.value = cfg\.mode/.test(app), '下拉框的值应来自 cfg.mode');
+  // 选择 → 存盘（跨会话保持）
+  const changeAt = app.indexOf("$('#modeSelect').addEventListener('change'");
+  assert.ok(changeAt > 0, '应监听下拉框的 change');
+  assert.ok(/saveSettings\(\);/.test(app.slice(changeAt, changeAt + 1400)), 'change 处理里要存盘');
+  // 四种模式在两种语言里都有文案
+  ['fischer', 'delay', 'byoyomi', 'sudden'].forEach((m) => {
+    const hits = (i18nSrc.match(new RegExp("'mode\\." + m + "'", 'g')) || []).length;
+    assert.ok(hits >= 2, 'mode.' + m + ' 应在中英两份词条里都有');
+  });
+});
+
+test('标题跟着标志走：chess → Chess Clock、coq → CoQ Clock、weiqi → Weiqi/Go Clock、mwa → MWA Clock', () => {
+  const want = {
+    tarumt: 'CoQ Chess & Weiqi Clock', coq: 'CoQ Clock', chess: 'Chess Clock',
+    weiqi: 'Weiqi/Go Clock', mwa: 'MWA Clock'
+  };
+  Object.keys(want).forEach((id) => {
+    assert.ok(i18nSrc.indexOf("'title.logo." + id + "': '" + want[id] + "'") >= 0,
+      '英文 title.logo.' + id + ' 应为「' + want[id] + '」');
+    assert.ok(new RegExp("'title\\.logo\\." + id + "':").test(i18nSrc), '中文也要有 title.logo.' + id);
+  });
+  assert.ok(/<h1 id="appTitle"/.test(html), '标题应有 id="appTitle"');
+  assert.ok(/function applyTitle\(\)/.test(app), '应有 applyTitle()');
+  assert.ok(/title: 'title\.logo\./.test(app), '每个标志都应带一个标题词条 key');
+  assert.ok(/h\.textContent = t\(LOGO_FILES\[normalizeLogo\(cfg\.logo\)\]\.title\)/.test(app), '标题应按当前标志取词条');
+  // R1：副标题压成一行
+  assert.ok(/'app\.subtitle': 'Chess & Weiqi · works offline'/.test(i18nSrc), '英文副标题应缩短成一行');
+  assert.ok(/\.app-head \.sub \{[\s\S]{0,200}?white-space: nowrap/.test(css), '副标题应禁止换行（省略号收尾）');
+});
 test('设置页可以拖动滚动：滚动区在 .scroll 里、用浏览器原生滚动（手机上手指一划就动）', () => {
   // 结构：设置页包含一个 .scroll 容器（内容的滚动由它负责，页头/页脚固定）
   const setupBlock = html.slice(html.indexOf('<main id="screen-setup"'), html.indexOf('id="screen-clock"'));
@@ -724,7 +765,7 @@ test('读秒段数条：两块面板各一条，只在 Byoyomi 模式点亮', ()
 });
 test('读秒模式在引擎 / 设置项 / 文案 / 时间字段四处都接上了', () => {
   assert.ok(/BYOYOMI:\s*'byoyomi'/.test(engine), 'engine.js 应定义 byoyomi 模式');
-  assert.ok(/data-mode="byoyomi"/.test(html), 'index.html 缺少读秒模式按钮');
+  assert.ok(/<select id="modeSelect"/.test(html), 'index.html 缺少计时模式下拉框');
   assert.ok(/t\('hint\.'\s*\+/.test(app), 'app.js 应按模式取说明（t(\'hint.\' + mode)）');
   assert.ok(/'hint\.byoyomi'/.test(fs.readFileSync(path.join(ROOT, 'i18n.js'), 'utf8')),
     'i18n.js 缺少读秒说明词条 hint.byoyomi');

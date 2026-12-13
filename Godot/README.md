@@ -50,8 +50,8 @@
 | 验证项 | 方法 | 结果 |
 | --- | --- | --- |
 | 计时语义（加秒 / 延时 / 读秒 / 超时） | `godot --headless --script res://tests/engine_tests.gd`（与网页版一一对应的 31 个用例） | **31/31 通过，220 项断言** |
-| 界面交互链路 | `tests/ui_tests.gd`：真的把 `main.tscn` 实例化出来，开表 / 拍钟 / 暂停 / 交换 / 对坐 / 换主题 / 换语言 / 超时 / 再来一局 / 返回设置 / 怎么用页  / 预设下拉框 / 读秒段数条 / 0 时间规则 / 图标与标志循环 / 按钮接线 / 存档往返 | **24/24 通过，168 项断言** |
-| 与网页版的一致性 | `node tests/project_spec.js` 读 `tests/out/spec_dump.json`，与 `engine.js` / `i18n.js` / `app.js` / `styles.css` 比对 | **443 项全部通过** |
+| 界面交互链路 | `tests/ui_tests.gd`：真的把 `main.tscn` 实例化出来，开表 / 拍钟 / 暂停 / 交换 / 对坐 / 换主题 / 换语言 / 超时 / 再来一局 / 返回设置 / 怎么用页  / 预设下拉框 / 读秒段数条 / 0 时间规则 / 图标与标志循环 / 按钮接线 / 存档往返 | **24/24 通过，177 项断言** |
+| 与网页版的一致性 | `node tests/project_spec.js` 读 `tests/out/spec_dump.json`，与 `engine.js` / `i18n.js` / `app.js` / `styles.css` 比对 | **453 项全部通过** |
 | 资源引用 | 同一个脚本扫描所有 `.gd` 里的 `res://` 路径与工程文件 | 11 处引用全部存在 |
 | 界面外观 | `tools/screenshot.ps1`：每种画面跑一次真实渲染并存 PNG（上面嵌了 12 张，脚本一共能出 17 张） | 竖屏 / 横屏 / 三套主题 / 中英双语 / 交换 / 暂停 / 结算 / 确认框均已核对 |
 | 排序与旋转规则 | 截图 + `ui_tests`：交换后被旋转的必须是**视觉上第一块** | 与网页版 `.is-far` 同一套规则 |
@@ -355,7 +355,7 @@ powershell -ExecutionPolicy Bypass -File tools/screenshot.ps1 -Only menu -Theme 
 
 | 想改什么 | 改哪里 |
 | --- | --- |
-| 计时规则（加秒/延时/读秒/超时） | `logic/engine.gd`，然后 `tests/run_tests.ps1` 必须仍然是 31/31、443/443 |
+| 计时规则（加秒/延时/读秒/超时） | `logic/engine.gd`，然后 `tests/run_tests.ps1` 必须仍然是 31/31、453/453 |
 | 新增一种计时模式 | 上面两处 + `ui/setup_view.gd` 的模式按钮列表 + `i18n.gd` 的词条 |
 | 配色 | `logic/theme.gd` 的三份调色板（与 `styles.css` 一一对应，改完跑 `project_spec.js` 会告诉你哪里对不上） |
 | 界面文案 / 加第三种语言 | `logic/i18n.gd`（加一份同 key 的表 + 加进 `LANGS`），再在 `setup_view.gd` 的语言胶囊里加一颗按钮 |
@@ -392,6 +392,7 @@ powershell -ExecutionPolicy Bypass -File tools/screenshot.ps1 -Only menu -Theme 
 > 「怎么用」搬到**单独一页**、设置页底部留「怎么用 ›」入口。
 > `preset.custom`（自定义 / Custom）现在三端都有，因此在 `tests/project_spec.js` 里也只是普通词条。
 >
+> **计时模式改成下拉框**（Fischer / Bronstein / Byoyomi / Sudden，选择随存档保存），设置页少了两行按钮；**标题跟着标志变**（Chess → Chess Clock、围棋 → Weiqi/Go Clock…），副标题压成一行。
 > 还有**点 logo 循环五个标志**（TARUMT → CoQ → Chess → 围棋 → MWA，选择随设置保存）：三端现在都有，
 > Godot 用 `logic/logos.gd` + `assets/logos/` 的位图。
 >

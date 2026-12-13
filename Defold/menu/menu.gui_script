@@ -65,6 +65,9 @@ local PRESET_SLOTS = #PRESETS_CHESS        -- 11 个入口；读秒只有 8 档�
 local DRAG_SLOP = 8
 
 local PRESET_BOX_H = 62                    -- 下拉框本身的高度
+local MODE_BOX_H = 56                      -- 模式下拉框的高度（与预设那行一致）
+local MODE_OPT_H = 52                      -- 模式浮层里每一项的高度
+local MODE_OPT_GAP = 6
 local PRESET_OPT_H = 56                    -- 浮层里每一档的高度
 local PRESET_OPT_GAP = 6
 
@@ -165,11 +168,17 @@ local function build_setup(self)
   -- 1. 计时模式
   self.nodes.mode_label = ui.text("mode_label", 0, 0, ui.FONT_UI, ui.FONT_UI_SIZE, 20,
     text.t("mode"), ui.C.accent)
-  self.mode_buttons = {}
-  for _, mode in ipairs(MODES) do
-    self.mode_buttons[mode] = make_button(self, "mode_" .. mode, text.t(MODE_TEXT[mode]),
-      ui.C.card2, ui.C.fg, 20)
+  --[[ 计时模式：下拉选择（与预设下拉框同一套：一颗按钮显示当前模式，点开是浮层列表）。
+       选择存进存档（settings.lua），下次打开还是它。 ]]
+  self.mode_select = make_button(self, "mode_select", "", ui.C.card2, ui.C.fg, 21)
+  self.mode_options = {}
+  for i, mode in ipairs(MODES) do
+    local b = make_button(self, "mode_opt_" .. mode, text.t(MODE_TEXT[mode]), ui.C.card2, ui.C.fg, 19)
+    b.kind = "mode_option"
+    b.mode = mode
+    self.mode_options[i] = b
   end
+  self.mode_open = false
 
   -- 2. 时间：三个步进器 + 预设下拉框
   self.nodes.time_label = ui.text("time_label", 0, 0, ui.FONT_UI, ui.FONT_UI_SIZE, 20,
@@ -321,21 +330,27 @@ local function layout_setup(self)
   gui.set_position(self.nodes.logo, vmath.vector3(PAD + 48, h - (y + 48), 0))
   gui.set_size(self.nodes.logo, vmath.vector3(96, 96, 0))
   local tx = PAD + 96 + 16
-  ui.place_left(self.nodes.title, tx, h - (y + 32), text.t("title"), 34)
-  ui.place_left(self.nodes.subtitle, tx, h - (y + 64), text.t("subtitle"), 16)
+  --[[ 标题跟着标志走（R2）。注意 ui.place_left 只按「左边缘 + 文字宽度」算位置、
+       **不改文字**，所以这里要先 set_text —— 否则节点还留着建时那句旧标题，
+       而 Defold 的文字默认居中，长字符串会往左溢出压到 logo 上。 ]]
+  local title_str = text.t("title_" .. logos.normalize(self.cfg.logo))
+  gui.set_text(self.nodes.title, title_str)
+  ui.place_left(self.nodes.title, tx, h - (y + 32), title_str, 34)
+  local sub_str = text.t("subtitle")
+  gui.set_text(self.nodes.subtitle, sub_str)
+  ui.place_left(self.nodes.subtitle, tx, h - (y + 64), sub_str, 16)
   y = y + 118
 
-  -- 1. 模式
+  -- 1. 模式：下拉框（一行）
   ui.place_left(self.nodes.mode_label, PAD, h - (y + 12), text.t("mode"), 20)
   y = y + 32
-  local bw = (inner - GAP) * 0.5
-  for i, mode in ipairs(MODES) do
-    local col = (i - 1) % 2
-    local row = math.floor((i - 1) / 2)
-    place_button(self.mode_buttons[mode],
-      ui.rect(PAD + col * (bw + GAP), y + row * (BTN_H + GAP), bw, BTN_H))
+  place_button(self.mode_select, ui.rect(PAD, y, inner, MODE_BOX_H))
+  local mode_list_y = y + MODE_BOX_H + 6
+  for i, b in ipairs(self.mode_options) do
+    local r = ui.rect(PAD, mode_list_y + (i - 1) * (MODE_OPT_H + MODE_OPT_GAP), inner, MODE_OPT_H)
+    if self.mode_open then place_button(b, r) else park_button(b) end
   end
-  y = y + 2 * BTN_H + GAP + 20
+  y = y + MODE_BOX_H + 20
 
   -- 2. 时间
   ui.place_left(self.nodes.time_label, PAD, h - (y + 12), text.t("timing"), 20)
@@ -413,7 +428,7 @@ local function layout_setup(self)
       local sp = gui.get_screen_position(node)
       print(string.format("DBG pos %s %.1f %.1f", id, sp.x, sp.y))
     end
-    for _, mode in ipairs(MODES) do report("mode_" .. mode, self.mode_buttons[mode].box) end
+    report("mode_select", self.mode_select.box)
     report("preset_select", self.preset_select.box)
     report("sound", self.sound_button.box)
     for _, name in ipairs(theme.ORDER) do report("theme_" .. name, self.theme_buttons[name].box) end
@@ -463,10 +478,17 @@ end
 local function refresh_setup(self)
   local is_byoyomi = (self.cfg.mode == "byoyomi")
 
-  for mode, b in pairs(self.mode_buttons) do
-    local on = (self.cfg.mode == mode)
-    gui.set_color(b.box, ui.v4(on and ui.C.accent or b.box_color))
-    gui.set_color(b.label, ui.v4(on and ui.C.accent_ink or b.text_color))
+  -- 模式下拉框：显示当前模式 + 浮层里高亮当前项
+  local mode_label = text.t(MODE_TEXT[self.cfg.mode]) .. "   v"
+  if self.mode_select.label_str ~= mode_label then
+    self.mode_select.label_str = mode_label
+    gui.set_text(self.mode_select.label, mode_label)
+  end
+  for i, b in ipairs(self.mode_options) do
+    local on = (b.mode == self.cfg.mode)
+    gui.set_color(b.box, ui.v4(on and ui.C.accent or ui.C.card2))
+    gui.set_color(b.label, ui.v4(on and ui.C.accent_ink or ui.C.fg))
+    ui.enable_button(b, self.mode_open)
   end
 
   local add_key = "add_time"
@@ -561,6 +583,12 @@ end
 --- 把 cfg.logo 画到设置页的 logo 节点上（换图 = 在同一张图集里换 flipbook）
 function apply_logo(self)
   gui.play_flipbook(self.nodes.logo, hash(logos.brand_anim(self.cfg.logo)))
+  -- 标题跟着标志走：title_coq / title_chess / title_weiqi / title_mwa / title_tarumt
+  local key = "title_" .. logos.normalize(self.cfg.logo)
+  local s = text.t(key)
+  if s ~= key then
+    gui.set_text(self.nodes.title, s)
+  end
 end
 
 
@@ -573,23 +601,6 @@ end
 --- 节点建好之后再挂回调。按钮就是 logic/ui.lua 造出来的那几个节点，
 --- 命中判定统一走 ui.pick（内部是 gui.pick_node），不自己算矩形。
 local function wire_setup(self)
-  for _, mode in ipairs(MODES) do
-    self.mode_buttons[mode].on_click = function()
-      local prev = self.cfg.mode
-      self.cfg.mode = mode
-      -- 从别的模式第一次切进读秒：套用 10+3×20（已是某一档则保留用户挑的）
-      if prev ~= mode and mode == "byoyomi" then seed_byoyomi_default(self.cfg) end
-      -- 主时间 0（纯读秒）再配 0 秒读秒等于什么都没配；同时切走读秒时主时间必须 ≥ 1
-      if mode == "byoyomi" and self.cfg.baseMin < 1 and self.cfg.addSec < 1 then
-        self.cfg.addSec = 30
-      end
-      if mode ~= "byoyomi" and self.cfg.baseMin < 1 then self.cfg.baseMin = 1 end
-      dbg("mode", mode)
-      refresh(self)
-      layout(self)
-      save(self)
-    end
-  end
 
   for _, row in ipairs({ self.rows.base, self.rows.add, self.rows.seg }) do
     row.minus.on_click = function()
@@ -606,9 +617,39 @@ local function wire_setup(self)
     end
   end
 
+  -- 模式下拉框：点一下开/关浮层；选中一项 = 切换模式（逻辑与原来的分段按钮完全一样）
+  self.mode_select.on_click = function()
+    self.mode_open = not self.mode_open
+    if self.mode_open then self.preset_open = false end
+    dbg("mode_select", tostring(self.mode_open))
+    refresh(self)
+    layout(self)
+  end
+
+  for _, b in ipairs(self.mode_options) do
+    local mode = b.mode
+    b.on_click = function()
+      self.mode_open = false
+      local prev = self.cfg.mode
+      self.cfg.mode = mode
+      -- 从别的模式第一次切进读秒：套用 10+3×20（已是某一档则保留用户挑的）
+      if prev ~= mode and mode == "byoyomi" then seed_byoyomi_default(self.cfg) end
+      -- 主时间 0（纯读秒）再配 0 秒读秒等于什么都没配；同时切走读秒时主时间必须 ≥ 1
+      if mode == "byoyomi" and self.cfg.baseMin < 1 and self.cfg.addSec < 1 then
+        self.cfg.addSec = 30
+      end
+      if mode ~= "byoyomi" and self.cfg.baseMin < 1 then self.cfg.baseMin = 1 end
+      dbg("mode", mode)
+      refresh(self)
+      layout(self)
+      save(self)
+    end
+  end
+
   -- 下拉框：点一下开/关浮层
   self.preset_select.on_click = function()
     self.preset_open = not self.preset_open
+    if self.preset_open then self.mode_open = false end
     dbg("preset_select", tostring(self.preset_open))
     refresh(self)
     layout(self)
@@ -718,16 +759,27 @@ function init(self)
   build(self)
   refresh(self)                     -- 先写文案，layout 才能按文字宽度左对齐
   layout(self)
+  wire_buttons(self)
+  --[[ 以下的 demo 钩子必须放在 wire_buttons 之后：它们的点击回调
+       （下拉框 / 选项 / 拖动）都是在 wire_buttons 里才挂上去的。 ]]
   -- 截图 / 自检用：直接滚到某个位置（--config=chessclock.demo_scroll=200）
   local demo_scroll = sys.get_config_int("chessclock.demo_scroll", -1)
   if demo_scroll >= 0 then
     set_scroll(self, demo_scroll)
   end
+  -- 自检用：模拟「打开模式下拉框 → 选某一项」（--config=chessclock.demo_mode=sudden）
+  local demo_mode = sys.get_config_string("chessclock.demo_mode", "")
+  if demo_mode ~= "" then
+    self.mode_select.on_click()
+    for _, b in ipairs(self.mode_options) do
+      if b.mode == demo_mode and b.on_click then b.on_click() end
+    end
+    print("DBG menu demo_mode=" .. tostring(self.cfg.mode) .. " open=" .. tostring(self.mode_open))
+  end
   -- 自检用：模拟一次「按下 → 往上拖 240px → 抬手」（--config=chessclock.demo_drag=1）
   if sys.get_config_int("chessclock.demo_drag", 0) == 1 then
     demo_drag(self)
   end
-  wire_buttons(self)
 end
 
 function on_message(self, message_id, message, sender)
@@ -784,6 +836,21 @@ end
      下拉浮层打开时只认「浮层里的选项」和「下拉框本身」，点在别处等于关闭 ——
      否则浮层背后的按钮（比如「开始对局」）会在视觉上被遮住却还能点到。 ]]
 function handle_click(self, px, py)
+  if self.mode_open then
+    for i = #self.buttons, 1, -1 do
+      local b = self.buttons[i]
+      if (b.kind == "mode_option" or b == self.mode_select) and b.on_click and ui.pick(b, px, py) then
+        b.on_click()
+        return true
+      end
+    end
+    -- 点在浮层以外 → 收起来（不触发背后的按钮）
+    self.mode_open = false
+    refresh(self)
+    layout(self)
+    return true
+  end
+
   if self.preset_open then
     for i = #self.buttons, 1, -1 do
       local b = self.buttons[i]

@@ -53,7 +53,7 @@
       <img class="brand-logo" id="brandLogo" src="assets/logo-brand.png" alt="CoQ Chess &amp; Weiqi Clock" width="96" height="96" data-i18n-alt="app.title" draggable="false">
     </button>
     <div class="app-head-text">
-      <h1 data-i18n="app.title">CoQ Chess &amp; Weiqi Clock</h1>
+      <h1 id="appTitle" data-i18n="app.title">CoQ Chess &amp; Weiqi Clock</h1>
       <p class="sub" data-i18n="app.subtitle">For chess and Weiqi (Go) · modelled on real clocks · portrait &amp; landscape · works offline</p>
     </div>
     <button type="button" class="lang-btn" id="btnLang"
@@ -66,11 +66,10 @@
   <div class="scroll">
     <section class="card">
       <h2 data-i18n="setup.mode.heading">1. Time mode</h2>
-      <div class="segmented" id="modeGroup" role="group" aria-label="Time mode" data-i18n-aria-label="setup.mode.aria">
-        <button type="button" class="seg" data-mode="fischer" aria-pressed="false" data-i18n="mode.fischer">Fischer (increment)</button>
-        <button type="button" class="seg" data-mode="delay" aria-pressed="false" data-i18n="mode.delay">Bronstein (delay)</button>
-        <button type="button" class="seg is-on" data-mode="byoyomi" aria-pressed="true" data-i18n="mode.byoyomi">Byoyomi</button>
-        <button type="button" class="seg" data-mode="sudden" aria-pressed="false" data-i18n="mode.sudden">Sudden death</button>
+      <!-- 计时模式：下拉选择（选项按 engine.js 的 MODES 生成，选择存在存档里，下次打开还是它） -->
+      <div class="select-row">
+        <label for="modeSelect" data-i18n="setup.mode.aria">Time mode</label>
+        <select id="modeSelect" aria-label="Time mode" data-i18n-aria-label="setup.mode.aria"></select>
       </div>
       <p class="hint" id="modeHint"></p>
     </section>

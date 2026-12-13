@@ -47,7 +47,7 @@
 | **输入链路（真实点击）** | `tools/click_test.ps1` 往窗口注入真实鼠标点击 | 一次完整通过：模式按钮、START GAME、**拍对侧开表**（`side=b target=w result=start`）、走一手、交换两侧、P/C 暂停继续全部生效（见第五节；这台机器上注入点击偶尔会被系统吞掉，脚本会重试） |
 | **超时结算层** | `tools/screenshot.ps1 -Scene overlay`（1 分钟无加秒 + 键盘 A 开表，等 60 秒） | 结算卡片正常弹出：`BLACK TIME UP / WHITE WINS / 1 min - Sudden death - 0 MOVE`，见 `tests/screenshots/overlay.png` |
 | **字符字形覆盖** | 解析 Defold 内置字体 `vera_mo_bd.ttf` 的 cmap + 静态校验 | `°` `×` 有字形（继续用文字）；`⇵` `⛶` `⚙` `🔊` **没有**，图标按钮已改成 PNG（见第七节） |
-| 工程静态一致性 + 设置单测 | `node tests/run.js` | **24/24 通过**（静态 22 + Lua 单测入口 2；引擎用例 31/31、设置用例 13/13，见第五节） |
+| 工程静态一致性 + 设置单测 | `node tests/run.js` | **26/26 通过**（静态 24 + Lua 单测入口 2；引擎用例 31/31、设置用例 13/13，见第五节） |
 
 **还没验证的**（需要真机或编辑器，属于你接下来要做的事）：
 
@@ -170,6 +170,10 @@ powershell -ExecutionPolicy Bypass -File tools/build_and_run.ps1
 * **交换两侧**：只交换两块面板在屏幕上的**位置**（竖屏即上下互换），不改朝向；
   旋转永远跟着「视觉上第一块」走，所以交换后被旋转的是另一块（与网页版的 `.is-far` 同一套规则）。
   这个选择会存进存档，下一局仍然有效。
+* **计时模式是下拉框**：Fischer / Bronstein / Byoyomi / Sudden 从下拉框选（与预设下拉框同一套浮层），
+  选择存进存档、下次打开还是它；设置页因此少了两行按钮。
+* **标题跟着标志走**：换成 CoQ / 国际象棋 / 围棋 / MWA 标志时，标题分别变成
+  「CoQ Clock / Chess Clock / Weiqi/Go Clock / MWA Clock」；副标题精简成一行（"Chess & Weiqi - works offline"）。
 * **设置页可以拖着滚**：内容比屏幕高时（比如手机横放、或窗口调矮），在页面上按住往上拖就能滚，
   拖到哪算哪、松手不会误触松手处的按钮。手势逻辑在 `menu.gui_script` 的 `handle_gesture()`：
   按下记起点 → 移动超过 8px 判定为拖动（只滚动）→ 抬起时没拖过才算点击。

@@ -26,8 +26,9 @@ var _lang_pill: PanelContainer
 var _scroll: ScrollContainer
 var _cards_box: VBoxContainer
 var _headings := {}                 ## i18n key -> Label
-var _mode_grid: GridContainer
-var _mode_buttons := {}             ## mode -> Button
+var _mode_select: OptionButton        ## 计时模式下拉框（四种模式）
+## 下拉框的四种模式，顺序固定（与网页版 MODE_ORDER、engine.gd 的 MODES 一致）
+const MODE_ORDER := ["fischer", "delay", "byoyomi", "sudden"]
 var _mode_hint: RichTextLabel
 var _preset_select: OptionButton    ## 时间预设下拉框
 var _preset_ids := PackedStringArray()  ## 索引 -> 预设 id（最后一档是 ""，代表「自定义」）
@@ -114,6 +115,11 @@ func build() -> void:
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	head_text.add_child(_title)
 	_subtitle = UiKit.rich("", p, 11, p["muted"])
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_subtitle.fit_content = false
+	_subtitle.scroll_active = false
+	_subtitle.clip_contents = true
+	_subtitle.custom_minimum_size.y = 16
 	head_text.add_child(_subtitle)
 
 	# 右上角 ENG / 华文：把当前语言那半边点亮
@@ -179,19 +185,13 @@ func _card(heading_key: String) -> VBoxContainer:
 func _build_mode_card(p: Dictionary) -> void:
 	var box := _card("setup.mode.heading")
 
-	var seg := UiKit.panel("SegPanel")
-	box.add_child(seg)
-	_mode_grid = UiKit.grid(2, 6, 6)
-	seg.add_child(_mode_grid)
-
-	for m in ["fischer", "delay", "byoyomi", "sudden"]:
-		var b := UiKit.button("", "Seg")
-		b.set_meta("mode", m)
-		b.custom_minimum_size.y = 36
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(_on_mode_pressed.bind(m))
-		_mode_grid.add_child(b)
-		_mode_buttons[m] = b
+	# 计时模式：下拉选择（选项按引擎的四种模式生成，选择存进存档 → 下次打开还是它）
+	_mode_select = OptionButton.new()
+	_mode_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mode_select.custom_minimum_size.y = 44
+	_mode_select.fit_to_longest_item = false
+	_mode_select.item_selected.connect(_on_mode_selected)
+	box.add_child(_mode_select)
 
 	_mode_hint = UiKit.rich("", p, 12, p["muted"])
 	box.add_child(_mode_hint)
@@ -326,14 +326,13 @@ func _build_help_link(p: Dictionary) -> void:
 
 func refresh_language() -> void:
 	var p: Dictionary = app.palette
-	_title.text = t("app.title")
-	_subtitle.set_meta("html", t("app.subtitle"))
-	_subtitle.text = UiKit.bbcode(t("app.subtitle"), p)
+	# 标题跟着标志走（R2）；副标题压成一行（R1）
+	_title.text = t(ClockLogos.title_key(cfg().get("logo", ClockLogos.ORDER[0])))
+	_subtitle.text = t("app.subtitle")
 
 	for key in _headings:
 		_headings[key].text = t(key)
-	for m in _mode_buttons:
-		_mode_buttons[m].text = t("mode." + m)
+	_refresh_mode()                     # 下拉框的选项文案跟着语言走
 
 	_mode_hint.set_meta("html", t("hint." + cfg()["mode"]))
 	_mode_hint.text = UiKit.bbcode(t("hint." + cfg()["mode"]), p)
@@ -369,6 +368,9 @@ func apply_logo() -> void:
 	if _logo.texture != tex:
 		_logo.texture = tex
 	_logo.tooltip_text = t("logo.button.aria", {"name": t(ClockLogos.name_key(id))})
+	# 标题跟着标志走（chess → Chess Clock、coq → CoQ Clock、围棋 → Weiqi/Go Clock、mwa → MWA Clock）
+	if _title != null:
+		_title.text = t(ClockLogos.title_key(id))
 
 
 ## 点 logo：换成下一个（到头绕回），立刻存盘并通知棋钟页同步
@@ -477,7 +479,10 @@ func _apply_preset(id: String) -> void:
 
 # ------------------------------------------------------------------ 模式 / 输入
 
-func _on_mode_pressed(mode: String) -> void:
+func _on_mode_selected(index: int) -> void:
+	if index < 0 or index >= _mode_select.item_count:
+		return
+	var mode: String = str(_mode_select.get_item_metadata(index))
 	var prev: String = cfg()["mode"]
 	if prev == mode:
 		return
@@ -553,8 +558,13 @@ func sync_from_cfg() -> void:
 func _refresh_mode() -> void:
 	var mode: String = cfg()["mode"]
 	var p: Dictionary = app.palette
-	for m in _mode_buttons:
-		_mode_buttons[m].theme_type_variation = "SegOn" if m == mode else "Seg"
+	# 下拉框的选项文案跟着语言走；选中项跟着存档走
+	_mode_select.clear()
+	for m in MODE_ORDER:
+		_mode_select.add_item(t("mode." + m))
+		_mode_select.set_item_metadata(_mode_select.item_count - 1, m)
+	var idx: int = MODE_ORDER.find(mode)
+	_mode_select.select(maxi(0, idx))
 
 	if str(_mode_hint.get_meta("html", "")) != t("hint." + mode):
 		_mode_hint.set_meta("html", t("hint." + mode))
@@ -583,13 +593,16 @@ func refresh_summary() -> void:
 # ------------------------------------------------------------------ 横竖屏
 
 func apply_layout() -> void:
-	_mode_grid.columns = 2 if size.x < 620.0 else 4
+	# 模式改成下拉框之后，2×2 按钮网格不存在了；这里保留钩子（窗口尺寸变化时总控会调）
+	pass
 
 
-## 把设置页滚到底（截图 / 目视检查页面最下面那一块，比如「怎么用」入口）
 ## 供 DragScroll 用：设置页的滚动区（手指拖动 / 鼠标拖动都靠它）
 func scroll_container() -> ScrollContainer:
 	return _scroll
+
+
+## 把设置页滚到底（截图 / 目视检查页面最下面那一块，比如「怎么用」入口）
 
 
 func scroll_to_bottom() -> void:

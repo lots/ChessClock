@@ -93,11 +93,11 @@
    */
   var LOGO_ORDER = ['tarumt', 'coq', 'chess', 'weiqi', 'mwa'];
   var LOGO_FILES = {
-    tarumt: { name: 'logo.name.tarumt', brand: 'assets/logo-brand.png', strip: 'assets/logo-strip.png' },
-    coq: { name: 'logo.name.coq', brand: 'assets/logo-coq-512.png', strip: 'assets/logo-coq-192.png' },
-    chess: { name: 'logo.name.chess', brand: 'assets/logo-chess-512.png', strip: 'assets/logo-chess-192.png' },
-    weiqi: { name: 'logo.name.weiqi', brand: 'assets/logo-weiqi-512.png', strip: 'assets/logo-weiqi-192.png' },
-    mwa: { name: 'logo.name.mwa', brand: 'assets/logo-mwa-512.png', strip: 'assets/logo-mwa-192.png' }
+    tarumt: { name: 'logo.name.tarumt', title: 'title.logo.tarumt', brand: 'assets/logo-brand.png', strip: 'assets/logo-strip.png' },
+    coq: { name: 'logo.name.coq', title: 'title.logo.coq', brand: 'assets/logo-coq-512.png', strip: 'assets/logo-coq-192.png' },
+    chess: { name: 'logo.name.chess', title: 'title.logo.chess', brand: 'assets/logo-chess-512.png', strip: 'assets/logo-chess-192.png' },
+    weiqi: { name: 'logo.name.weiqi', title: 'title.logo.weiqi', brand: 'assets/logo-weiqi-512.png', strip: 'assets/logo-weiqi-192.png' },
+    mwa: { name: 'logo.name.mwa', title: 'title.logo.mwa', brand: 'assets/logo-mwa-512.png', strip: 'assets/logo-mwa-192.png' }
   };
 
   function normalizeLogo(v) { return LOGO_ORDER.indexOf(v) >= 0 ? v : LOGO_ORDER[0]; }
@@ -199,6 +199,8 @@
   /** 语言一变就要重画的那几处（模式提示、加秒标签、预设、摘要、棋钟页状态） */
   function renderLanguageDependentUI() {
     $('#modeHint').textContent = t('hint.' + cfg.mode);
+    buildModeOptions();         // 模式下拉的选项文案跟着语言走
+    applyTitle();
     updateDerivedUI();          // 内含 buildPresetOptions()：语言一变，预设的类别名也跟着换
     updateSoundButton();
     updateToggleButton();
@@ -215,8 +217,22 @@
    * 把 cfg.logo 应用到两处 <img>，并把「当前是哪个标志」写进按钮的
    * title / aria-label（读屏和长按悬停都能看到）。
    */
+  function applyTitle() {
+    var h = $('#appTitle');
+    if (h) {
+      // 标题词条也放在 LOGO_FILES 里（与 logo.name.* 同一张表，加第六个标志时只改一处）
+      h.textContent = t(LOGO_FILES[normalizeLogo(cfg.logo)].title);
+    }
+  }
+
+  /**
+   * 标题跟着标志走：TARUMT → CoQ Chess & Weiqi Clock、CoQ → CoQ Clock、
+   * Chess → Chess Clock、Weiqi → Weiqi/Go Clock、MWA → MWA Clock。
+   * （浏览器标签栏 / PWA 名称仍是 app.title，不跟着变 —— 那是「这个应用叫什么」。）
+   */
   function applyLogo() {
     var id = normalizeLogo(cfg.logo);
+    applyTitle();
     var files = LOGO_FILES[id];
     var brand = $('#brandLogo');
     var strip = $('#stripLogo');
@@ -489,13 +505,26 @@
     $('#presetSelect').value = match;
   }
 
+  /** 计时模式下拉框：选项按 engine.js 的 MODES 生成（语言一变，选项文案跟着换） */
+  var MODE_ORDER = [E.MODES.FISCHER, E.MODES.DELAY, E.MODES.BYOYOMI, E.MODES.SUDDEN];
+
+  function buildModeOptions() {
+    var sel = $('#modeSelect');
+    if (!sel) { return; }
+    sel.innerHTML = '';
+    MODE_ORDER.forEach(function (m) {
+      var o = document.createElement('option');
+      o.value = m;
+      o.textContent = t('mode.' + m);
+      sel.appendChild(o);
+    });
+    sel.value = cfg.mode;
+  }
+
   /** 把 cfg 完整写回控件 */
   function syncSetupUI() {
-    $$('#modeGroup .seg').forEach(function (b) {
-      var on = (b.dataset.mode === cfg.mode);
-      b.classList.toggle('is-on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
+    var ms = $('#modeSelect');
+    if (ms) { ms.value = cfg.mode; }
     $('#baseMin').value = cfg.baseMin;
     $('#incSec').value = cfg.incSec;
     $('#periods').value = cfg.periods;
@@ -968,11 +997,12 @@
   /* ================= 输入绑定 ================= */
 
   function bindEvents() {
-    // 模式
-    $$('#modeGroup .seg').forEach(function (b) {
-      b.addEventListener('click', function () {
+    // 模式：下拉框选择（选择随存档保存，下次打开还是它）
+    $('#modeSelect').addEventListener('change', function () {
+      var b = this;
+      {
         var prevMode = cfg.mode;
-        cfg.mode = b.dataset.mode;
+        cfg.mode = b.value;
         // 从别的模式第一次切进读秒：给 Byoyomi 默认 10+3×20
         //（已经是读秒预设的话 seedByoyomiDefault 会保留用户挑的那档）
         if (prevMode !== cfg.mode && cfg.mode === E.MODES.BYOYOMI) { seedByoyomiDefault(); }
@@ -983,7 +1013,7 @@
         syncSetupUI();
         saveSettings();
         b.blur();
-      });
+      }
     });
 
     // 自定义时间：输入时不夹取（避免打字被打断），失焦时再校正

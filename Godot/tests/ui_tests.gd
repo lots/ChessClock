@@ -352,7 +352,24 @@ func _check_logo_cycle() -> void:
 	_app.setup_view._on_logo_input(click)
 	_eq(_app.cfg["logo"], "tarumt", "再点一次绕回 TARUMT")
 
+	# 标题跟着标志走（R2）
+	_app.setup_view.apply_logo()
+	_eq(_app.setup_view._title.text, "CoQ Chess & Weiqi Clock", "TARUMT 时标题是完整应用名")
+	_app.cfg["logo"] = "chess"
+	_app.setup_view.apply_logo()
+	_eq(_app.setup_view._title.text, "Chess Clock", "换成 Chess 标志 → 标题变 Chess Clock")
+	_app.cfg["logo"] = "weiqi"
+	_app.setup_view.apply_logo()
+	_eq(_app.setup_view._title.text, "Weiqi/Go Clock", "换成围棋标志 → 标题变 Weiqi/Go Clock")
+	_app.cfg["logo"] = "mwa"
+	_app.setup_view.apply_logo()
+	_eq(_app.setup_view._title.text, "MWA Clock", "换成 MWA 标志 → 标题变 MWA Clock")
+	# 副标题只占一行（R1）
+	_eq(_app.setup_view._subtitle.text, "Chess & Weiqi · works offline", "副标题是精简版")
+	_ok(_app.setup_view._subtitle.autowrap_mode == TextServer.AUTOWRAP_OFF, "副标题不换行（超长省略）")
+
 	# 从操作条那颗点，效果一样（两条入口共用同一个 cfg.logo）
+	_app.cfg["logo"] = "tarumt"
 	_app._cycle_logo()
 	_eq(_app.cfg["logo"], "coq", "操作条 logo 也能换下一个")
 	_app.cfg["logo"] = "tarumt"
@@ -489,9 +506,16 @@ func _check_help_page() -> void:
 ## 前面的用例直接调方法，这里改为**发射控件自己的信号**，
 ## 相当于真的点了一下 —— 用来确认「节点 → 信号 → 总控」这一层没有接错。
 func _check_buttons() -> void:
-	var seg: Button = _app.setup_view._mode_buttons["fischer"]
-	seg.pressed.emit()
-	_eq(_app.cfg["mode"], "fischer", "模式按钮生效")
+	# 计时模式：下拉框里选「Fischer」（发射控件自己的信号 = 真的选了一下）
+	var md: OptionButton = _app.setup_view._mode_select
+	_ok(md.item_count == 4, "计时模式下拉框应有 4 个选项")
+	_ok(md.get_item_count() == 4 and str(md.get_item_metadata(0)) == "fischer", "第一项应是 Fischer")
+	md.select(0)
+	md.item_selected.emit(0)
+	_eq(_app.cfg["mode"], "fischer", "模式下拉框生效")
+	# 选择要能存下来（跨会话保持）
+	var saved: Dictionary = ClockSettings.load_from()
+	_eq(str(saved.get("mode", "")), "fischer", "模式选择应写进存档")
 
 	# 时间预设：下拉框里选「10+5」
 	var dd: OptionButton = _app.setup_view._preset_select

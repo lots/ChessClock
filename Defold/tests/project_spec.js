@@ -204,6 +204,44 @@ test('零第三方依赖：没有库依赖，按钮与命中判定都是自己�
   assert.ok(/side_label/.test(clock), '棋钟界面应仍有白方/黑方标签');
 });
 
+test('计时模式是下拉选择（不再是四个按钮），选择存进存档', () => {
+  const menu = read('menu/menu.gui_script');
+  // 节点：下拉框 + 浮层里的四个选项，旧的 mode_buttons 已删除
+  assert.ok(/self\.mode_select = make_button\(self, "mode_select"/.test(menu), '应有模式下拉框按钮');
+  assert.ok(/self\.mode_options = \{\}/.test(menu), '应有模式选项列表');
+  assert.ok(!/mode_buttons/.test(menu), '旧的 mode_buttons 分段按钮应已删除');
+  assert.ok(/b\.kind = "mode_option"/.test(menu), '浮层选项应标记 kind = mode_option');
+  // 交互：点下拉框开合浮层；选中一项才切换模式并存盘
+  assert.ok(/self\.mode_select\.on_click = function\(\)/.test(menu), '下拉框应能点击开合');
+  assert.ok(/self\.mode_open = not self\.mode_open/.test(menu), '点击应切换 mode_open');
+  assert.ok(/b\.on_click = function\(\)[\s\S]{0,600}?save\(self\)/.test(menu), '选中模式后要存盘（跨会话保持）');
+  // 浮层打开时挡住背后按钮
+  assert.ok(/if self\.mode_open then[\s\S]{0,400}?self\.mode_open = false/.test(menu), '点在浮层外应收起浮层');
+  // 布局：一行下拉框（不再是 2×2 网格）
+  assert.ok(/place_button\(self\.mode_select, ui\.rect\(PAD, y, inner, MODE_BOX_H\)\)/.test(menu),
+    '模式下拉框应占一整行');
+});
+
+test('标题跟着标志走；副标题精简成一行', () => {
+  const menu = read('menu/menu.gui_script');
+  const text = read('logic/text.lua');
+  // 五个标题 + 副标题
+  const want = {
+    tarumt: 'CoQ Chess & Weiqi Clock', coq: 'CoQ Clock', chess: 'Chess Clock',
+    weiqi: 'Weiqi/Go Clock', mwa: 'MWA Clock'
+  };
+  Object.keys(want).forEach((id) => {
+    assert.ok(new RegExp('title_' + id + '\\s*=\\s*"' + want[id].replace(/[&]/g, '&') + '"').test(text),
+      'text.lua 缺少 title_' + id + ' = ' + want[id]);
+  });
+  assert.ok(/title_str = text\.t\("title_" \.\. logos\.normalize\(self\.cfg\.logo\)\)/.test(menu),
+    '布局时应按当前标志取标题');
+  assert.ok(/gui\.set_text\(self\.nodes\.title, title_str\)/.test(menu), '换标题要真的 set_text（place_left 不改文字）');
+  // 副标题：很短，且只用内置字体有的字符（ASCII 分隔符）
+  assert.ok(/subtitle\s*=\s*"Chess & Weiqi - works offline"/.test(text), '副标题应精简成一行');
+  assert.ok(!"tournament clock for phone / desktop".match(/x/) && !/subtitle\s*=\s*"tournament/.test(text),
+    '旧的副标题应已替换');
+});
 test('拖动滚动：按住往上拖，设置页跟着滚（内容比屏幕高时才有得拖）', () => {
   const menu = read('menu/menu.gui_script');
   const ui = read('logic/ui.lua');
