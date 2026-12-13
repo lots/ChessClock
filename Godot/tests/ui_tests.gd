@@ -354,7 +354,7 @@ func _check_logo_cycle() -> void:
 
 	# 标题跟着标志走（R2）
 	_app.setup_view.apply_logo()
-	_eq(_app.setup_view._title.text, "CoQ Chess & Weiqi Clock", "TARUMT 时标题是完整应用名")
+	_eq(_app.setup_view._title.text, "TARUMT Weiqi/Go Clock", "TARUMT 标志时标题是 TARUMT Weiqi/Go Clock")
 	_app.cfg["logo"] = "chess"
 	_app.setup_view.apply_logo()
 	_eq(_app.setup_view._title.text, "Chess Clock", "换成 Chess 标志 → 标题变 Chess Clock")

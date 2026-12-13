@@ -76,7 +76,7 @@ actually uses:
 | Sound switch | ✅ | Move beep + time-up alarm (synthesised live, no audio files) |
 | Two-sided facing layout (both players read their own side) | ✅ | “Facing mode” (`180°`) turns the far panel’s digits around; “Swap sides” (`⇵`) moves each colour to the other half — see section 5 |
 | Keep screen awake | ✅ | Wake Lock API, the screen stays on during a game |
-| Clickable logo | ✅ | Tap the logo (setup header or toolbar) to cycle **TARUMT → CoQ → Chess → Weiqi → MWA**; the choice is remembered across restarts. The heading follows it: **CoQ Clock / Chess Clock / Weiqi/Go Clock / MWA Clock**. | All three versions support it (Godot/Defold use the same five bitmaps). |
+| Clickable logo | ✅ | Tap the logo (setup header or toolbar) to cycle **TARUMT → CoQ → Chess → Weiqi → MWA**; the choice is remembered across restarts. The heading follows it: **TARUMT Weiqi/Go Clock / CoQ Clock / Chess Clock / Weiqi/Go Clock / MWA Clock**. | All three versions support it (Godot/Defold use the same five bitmaps). |
 | Time mode as a dropdown | ✅ | Fischer / Bronstein / Byoyomi / Sudden death are picked from a dropdown (same row style as the time-control preset), and the choice survives a restart. | Consistent with the ported screens; no more 2×2 button grid. |
 | Drag to scroll the setup page | ✅ | The setup page is taller than a phone screen — drag anywhere on it and it scrolls (momentum scrolling, exactly like a browser). | Browser-native on the web; the Godot and Defold ports implement the same press-drag-release gesture (`ui/drag_scroll.gd`, `menu.gui_script`), and a drag never fires the button you release on. |
 | Replaceable logo / favicon | ✅ | Overwrite `assets/logo-source.png`, run `node tools/export-icons.js`, see section 7 |

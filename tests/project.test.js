@@ -668,7 +668,7 @@ test('计时模式是下拉选择（不再是四个按钮），选择会存进�
 
 test('标题跟着标志走：chess → Chess Clock、coq → CoQ Clock、weiqi → Weiqi/Go Clock、mwa → MWA Clock', () => {
   const want = {
-    tarumt: 'CoQ Chess & Weiqi Clock', coq: 'CoQ Clock', chess: 'Chess Clock',
+    tarumt: 'TARUMT Weiqi/Go Clock', coq: 'CoQ Clock', chess: 'Chess Clock',
     weiqi: 'Weiqi/Go Clock', mwa: 'MWA Clock'
   };
   Object.keys(want).forEach((id) => {

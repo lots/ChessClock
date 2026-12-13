@@ -227,7 +227,7 @@ test('标题跟着标志走；副标题精简成一行', () => {
   const text = read('logic/text.lua');
   // 五个标题 + 副标题
   const want = {
-    tarumt: 'CoQ Chess & Weiqi Clock', coq: 'CoQ Clock', chess: 'Chess Clock',
+    tarumt: 'TARUMT Weiqi/Go Clock', coq: 'CoQ Clock', chess: 'Chess Clock',
     weiqi: 'Weiqi/Go Clock', mwa: 'MWA Clock'
   };
   Object.keys(want).forEach((id) => {
