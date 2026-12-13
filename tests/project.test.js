@@ -745,7 +745,7 @@ test('读秒段数条：两块面板各一条，只在 Byoyomi 模式点亮', ()
     '段数条应在「MOVE 那一行」之前（DOM 顺序）');
   assert.ok(!/\.byo-bar\s*\{[\s\S]{0,200}?position:\s*absolute/.test(css),
     '段数条应在正常流里排版，不再绝对定位到面板底部');
-  // 颜色：还剩的段是绿色，已用掉的段是红色（和 Godot / Defold 两版同一套语义）
+  // 颜色：还剩的段是绿色，已用掉的段是红色（和 Godot 版同一套语义）
   assert.ok(/\.byo-bar i\s*\{[\s\S]{0,120}?background:\s*var\(--danger\)/.test(css),
     '已用掉的段应是红色（--danger）');
   assert.ok(/\.byo-bar i\.is-on\s*\{\s*background:\s*var\(--ok\)/.test(css),

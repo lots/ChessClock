@@ -1,6 +1,6 @@
 # CoQ 棋钟 · Godot 版
 
-> 网页版说明：[English](../README.md) · [华文](../README_CN.md) · 另一个移植：[Defold 版](../Defold/README.md)
+> 网页版说明：[English](../README.md) · [华文](../README_CN.md)
 
 这是仓库根目录那个网页棋钟的 **Godot 4 移植版**：同一个产品、同一套计时语义、同一套中英文案与三套配色，
 换成游戏引擎实现，可以打包成 Windows / macOS / Linux / Android / iOS / **HTML5** 原生应用
@@ -14,7 +14,7 @@
 > 想在手机上立刻开一局又不想装东西，就用网页版。
 > **在电脑上跑（`godot --path Godot`、桌面导出、截图、无头测试）属于开发与测试**，不是主要用途。
 >
-> 三份实现里，**这一版的自动化测试最充分**（另一个 Defold 版没有无头界面测试套件）。
+> 两份实现里，**这一版有一套无头界面测试**（真的实例化场景并点击），与网页版逐项比对。
 
 计时逻辑在 `logic/engine.gd` 里是**纯 GDScript、无引擎依赖**的模块，与网页版的 `engine.js` 一一对应：
 连 8 个常量、19 档预设、10 个默认值、170 条文案、81 个色值都由 `tests/project_spec.js` **与网页版逐个比对**，
@@ -25,7 +25,7 @@
 > against it automatically (`tests/project_spec.js`): 31 ported engine tests, 24 headless UI tests and 431
 > cross-checks pass, and every screenshot below was captured from the running game, not from the editor.
 > **This is the mobile version** — its main artifact is an Android APK to install on a phone; running it on a PC
-> is for development and testing, and it is better tested than the Defold port.
+> is for development and testing.
 
 ![设置页（深色，默认）](tests/screenshots/menu.png)
 ![棋钟页：黑方在上、被旋转 180°（对坐模式），数字下方绿条 = 读秒一段都还没用](tests/screenshots/clock.png)
@@ -255,7 +255,7 @@ Godot/
 │   └── logos/                 另外四个标志的位图（brand_* 512 / strip_* 192，点 logo 循环用）
 │   ├── icon.png               应用图标 512×512（安卓启动器要求 ≥192）
 │   ├── icons/*.png            操作条图标：声音开/关、交换、设置、全屏（白色 + 透明底，按主题染色）
-│   └── sounds/*.wav           走子音 / 读秒滴答 / 超时警报（16-bit PCM，与 Defold 版同一套合成音）
+│   └── sounds/*.wav           走子音 / 读秒滴答 / 超时警报（16-bit PCM，用 `tools/make_sounds.py` 可重新合成）
 ├── logic/
 │   ├── engine.gd              ★ 计时引擎：纯逻辑、时间由外部注入（与 engine.js 等价）
 │   ├── i18n.gd                ★ 双语文案表（164 条 × 2，与 i18n.js 逐字相同）
@@ -363,7 +363,7 @@ powershell -ExecutionPolicy Bypass -File tools/screenshot.ps1 -Only menu -Theme 
 | 预设档位 | `logic/presets.gd`（测试会与网页版逐档比对） |
 | 操作条图标 | 改 `tools/export-icons.js` 里的形状 → `node tools/export-icons.js` |
 | 品牌图标 / 安卓启动器图标 | 与网页版**共用同一张原图** `../assets/logo-source.png`：换图后跑 `node ../tools/export-icons.js`，再把 `logo-brand.png` / `logo-strip.png` 复制过来；`assets/icon.png`（512×512）也照原图重新居中缩放一次 |
-| 音效 | 换 `assets/sounds/*.wav`（16-bit PCM）。Defold 版有 `tools/make_sounds.py` 可以重新合成 |
+| 音效 | 换 `assets/sounds/*.wav`（16-bit PCM）。重新合成用 `tools/make_sounds.py` |
 | 窗口大小 / 设计基准 | `project.godot` 的 `display/window/size/*` 与 `ui/main.gd` 的 `_update_content_scale()` |
 | 排版细节（字号/间距） | `logic/theme.gd` 里对应 type variation 的 `font_size` / 内容边距 |
 
@@ -387,17 +387,17 @@ powershell -ExecutionPolicy Bypass -File tools/screenshot.ps1 -Only menu -Theme 
 | 字号自适应 | `getBoundingClientRect` 实测文本宽度 | `Font.get_string_size` 实测文本宽度 | 同一套公式，只是换了测量 API |
 | 界面搭建 | HTML 结构 + CSS | GDScript 建控件 + Theme 变体 | 见上面「界面为什么是代码搭」 |
 
-> **三端现在一致的界面决策**（本轮把网页版与 Defold 版也改齐了，所以不再是差异）：
+> **两版现在一致的界面决策**：
 > 「2. 时间」的预设是**下拉框**（一档一行「10+3×20」（棋类是「10+5 · Rapid」），最后一档「自定义」），
 > 「怎么用」搬到**单独一页**、设置页底部留「怎么用 ›」入口。
-> `preset.custom`（自定义 / Custom）现在三端都有，因此在 `tests/project_spec.js` 里也只是普通词条。
+> `preset.custom`（自定义 / Custom）现在两版都有，因此在 `tests/project_spec.js` 里也只是普通词条。
 >
 > **计时模式改成下拉框**（Fischer / Bronstein / Byoyomi / Sudden，选择随存档保存），设置页少了两行按钮；**标题跟着标志变**（Chess → Chess Clock、围棋 → Weiqi/Go Clock…），副标题压成一行。
-> 还有**点 logo 循环五个标志**（TARUMT → CoQ → Chess → 围棋 → MWA，选择随设置保存）：三端现在都有，
+> 还有**点 logo 循环五个标志**（TARUMT → CoQ → Chess → 围棋 → MWA，选择随设置保存）：两版现在都有，
 > Godot 用 `logic/logos.gd` + `assets/logos/` 的位图。
 >
-> 另外三端都加了**读秒段数条**（数字与步数行之间，一段一格，绿 = 还剩、红 = 已用）：Godot 是 `ui/byoyomi_bar.gd`
-> （`_draw` 纯绘制），网页是 `.byo-bar` + 每段一个 `<i>`，Defold 是每块面板 20 个 box 按布局缩放。
+> 另外两版都有**读秒段数条**（数字与步数行之间，一段一格，绿 = 还剩、红 = 已用）：Godot 是 `ui/byoyomi_bar.gd`
+> （`_draw` 纯绘制），网页是 `.byo-bar` + 每段一个 `<i>`。
 
 也**没有**照搬、但值得知道的：
 

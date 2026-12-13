@@ -8,6 +8,7 @@ Thumbs.db
 desktop.ini
 .DS_Store
 
-# Defold 移植版的源码已入库；它的构建产物（build/ bundle/ .internal/ *.log log.txt）
-# 与编辑器本地状态由 Defold/.gitignore 负责排除。
+# Defold 移植版已从仓库移除（历史里仍可找回）；工作区可能有 ACL 锁住的旧构建残留
+# 这里把整个目录忽略掉，免得残留产物再被 add 进来。
+Defold/
 

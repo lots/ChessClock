@@ -11,30 +11,28 @@ especially well: byoyomi *is* the standard Go time system.
 >
 > The product is a **phone lying flat between the two players**, and the two versions built for that are the
 > **web version** (this folder) and the **Godot version** ([`Godot/`](Godot/README.md), which becomes an Android
-> app). All three versions also run on a PC — double-click `index.html`, or use a desktop build — which is exactly
-> what the automated tests, the screenshot rig and day-to-day development use. Treat PC runs as
-> **developer testing**; judge the UI on a phone. (An arbiter's laptop is the one non-developer exception.)
+> app). Both also run on a PC — double-click `index.html`, or use a desktop build — which is exactly what the
+> automated tests, the screenshot rig and day-to-day development use. Treat PC runs as **developer testing**;
+> judge the UI on a phone. (An arbiter's laptop is the one non-developer exception.)
 
-## Three versions of this clock
+## Two versions of this clock
 
-The same clock, three implementations, kept behaviourally in sync — the other two are automatically diffed against
-this web version, so they cannot quietly diverge:
+The same clock, two implementations, kept behaviourally in sync — the Godot port is automatically diffed against
+this web version, so it cannot quietly diverge:
 
 | | Version | Tech | Getting it onto a phone | Automated coverage |
 | --- | --- | --- | --- | --- |
-| **1** | **Web** — this folder. **Use this one first on a phone.** | HTML5 + vanilla JS, no build step, 59 tests | open it in the phone browser → *Add to Home Screen* (nothing to install, no store, offline after the first load) | **the reference implementation**: every constant / string / preset / colour of the other two is compared against it |
-| **2** | **Godot 4** — [`Godot/`](Godot/README.md). **The native-app version for Android.** | GDScript, Godot 4.5 | build the Android APK once (see [`Godot/README.md`](Godot/README.md) — the output is not committed) | **well tested**: 31 engine cases (220 assertions) + 24 headless UI cases (177 assertions) + 453 cross-checks + 17 screenshots |
-| **3** | **Defold** — [`Defold/`](Defold/README.md) | Lua, Defold 1.13 | native build with Defold / `bob` (Linux, Windows, macOS, Android, HTML5) | **least tested of the three**: 31 engine + 13 settings cases and 26 static/Lua checks pass, but there is **no headless UI suite** — the interface was verified with screenshots plus one scripted real-mouse run |
+| **1** | **Web** — this folder. **Use this one first on a phone.** | HTML5 + vanilla JS, no build step, 59 tests | open it in the phone browser → *Add to Home Screen* (nothing to install, no store, offline after the first load) | **the reference implementation**: every constant / string / preset / colour of the Godot port is compared against it |
+| **2** | **Godot 4** — [`Godot/`](Godot/README.md). **The native-app version for Android.** | GDScript, Godot 4.5 | download the released APK, or build one (see [`Godot/README.md`](Godot/README.md) — the output is not committed) | **well tested**: 31 engine cases (220 assertions) + 24 headless UI cases (177 assertions) + 453 cross-checks + 17 screenshots |
 
 **Why the web version comes first**: nothing to install, nothing to sign, the same thing works on iPhone and
 Android, and updating means copying a folder. **When to take the Godot version**: you want a real installed
 Android app (native sound, keep-awake, hardware back button).
 
-**The Godot version has been tested more than the Defold version.** Godot has a headless UI suite that
-instantiates the real scene and clicks through it, a 453-item automated diff against this web version, and 17
-committed screenshots. Defold's engine and settings tests pass and its screenshots were reviewed, but its
-interface has only been exercised by a single scripted click run — so if you want a native build and have no
-reason to prefer Defold, choose Godot. (Both ports' READMEs are currently in Chinese.)
+**Why there is no longer a third port.** A Defold (Lua) version lived in `Defold/` for a while and has been
+removed: it was the least-tested of the three (no headless UI suite, one scripted click run) and keeping two
+native ports in sync with a moving UI cost more than it was worth. It is still in the git history if anyone wants
+it back.
 
 The interface is **bilingual (English / Chinese)**: the `ENG / 华文` button at the top right of the setup page
 switches it at any time and the choice is remembered (you can also force it with `index.html?lang=zh`).
@@ -76,9 +74,9 @@ actually uses:
 | Sound switch | ✅ | Move beep + time-up alarm (synthesised live, no audio files) |
 | Two-sided facing layout (both players read their own side) | ✅ | “Facing mode” (`180°`) turns the far panel’s digits around; “Swap sides” (`⇵`) moves each colour to the other half — see section 5 |
 | Keep screen awake | ✅ | Wake Lock API, the screen stays on during a game |
-| Clickable logo | ✅ | Tap the logo (setup header or toolbar) to cycle **TARUMT → CoQ → Chess → Weiqi → MWA**; the choice is remembered across restarts. The heading follows it: **TARUMT Weiqi/Go Clock / CoQ Clock / Chess Clock / Weiqi/Go Clock / MWA Clock**. | All three versions support it (Godot/Defold use the same five bitmaps). |
+| Clickable logo | ✅ | Tap the logo (setup header or toolbar) to cycle **TARUMT → CoQ → Chess → Weiqi → MWA**; the choice is remembered across restarts. The heading follows it: **TARUMT Weiqi/Go Clock / CoQ Clock / Chess Clock / Weiqi/Go Clock / MWA Clock**. | Both versions support it (the Godot port uses the same five bitmaps). |
 | Time mode as a dropdown | ✅ | Fischer / Bronstein / Byoyomi / Sudden death are picked from a dropdown (same row style as the time-control preset), and the choice survives a restart. | Consistent with the ported screens; no more 2×2 button grid. |
-| Drag to scroll the setup page | ✅ | The setup page is taller than a phone screen — drag anywhere on it and it scrolls (momentum scrolling, exactly like a browser). | Browser-native on the web; the Godot and Defold ports implement the same press-drag-release gesture (`ui/drag_scroll.gd`, `menu.gui_script`), and a drag never fires the button you release on. |
+| Drag to scroll the setup page | ✅ | The setup page is taller than a phone screen — drag anywhere on it and it scrolls (momentum scrolling, exactly like a browser). | Browser-native on the web; the Godot port implements the same press-drag-release gesture (`ui/drag_scroll.gd`), and a drag never fires the button you release on. |
 | Replaceable logo / favicon | ✅ | Overwrite `assets/logo-source.png`, run `node tools/export-icons.js`, see section 7 |
 | Battery indicator | ❌ | The phone has one; no need to duplicate it |
 | Multiple time controls (e.g. 40 moves/90 min + 30 min) | ❌ | Single period only; byoyomi “periods” are a different thing. See section 8 |
@@ -117,7 +115,7 @@ Connect the phone to the same Wi-Fi and open that `192.168.x.x` address in its b
 
 ### Option 2 — the Godot version as an Android app
 
-**Fastest: download the pre-built** [`CoQChessClock-debug.apk`](https://github.com/lots/ChessClock/releases/tag/v1.0.2)
+**Fastest: download the pre-built** [`CoQChessClock-debug.apk`](https://github.com/lots/ChessClock/releases/tag/v1.0.6)
 (27.5 MB, debug-signed), copy it to the phone and tap it, or `adb install -r CoQChessClock-debug.apk`.
 To build it yourself, export with Godot 4.5 — the command is in [`Godot/README.md`](Godot/README.md) (the APK is a
 **build output and is not committed**, so the repo does not contain it). Same clock, but a real installed app:
@@ -396,9 +394,9 @@ ChessClock/
 │   ├── project.test.js   project-integrity tests (22: i18n / themes / defaults / presets / scenes / start-up / facing geometry / icons …)
 │   ├── run.js            single-process test entry point
 │   └── visual/           headless-Chrome visual rig (screenshots) + out/*.png artefacts
-├── Defold/               the Defold (Lua) port: native apps and HTML5, see Defold/README.md
+
 ├── Godot/                the Godot 4 port: native apps and Web, see Godot/README.md
-├── .github/workflows/    ci.yml (all three test suites) + android.yml (builds the APK on a v* tag)
+├── .github/workflows/    ci.yml (web + Godot test suites) + android.yml (builds the APK on a v* tag)
 └── package.json          npm test / npm start / npm run shots
 ```
 
@@ -410,12 +408,12 @@ npm run shots   # re-shoot every scene with headless Chrome (needs Chrome/Edge i
 
 ### CI, and the released Android APK
 
-* **`.github/workflows/ci.yml`** runs all three suites on every push / pull request: `npm test` (59), the Defold
-  `node tests/run.js` (26) and the Godot headless suite on a downloaded Godot 4.5.1 (31 engine + 24 UI cases +
-  the 453-item cross-check). Same commands as above — a green CI means the same thing as a green local run.
+* **`.github/workflows/ci.yml`** runs both suites on every push / pull request: `npm test` (59) and the Godot
+  headless suite on a downloaded Godot 4.5.1 (31 engine + 24 UI cases + the 453-item cross-check against this
+  web version). Same commands as above — a green CI means the same thing as a green local run.
 * **`.github/workflows/android.yml`** builds the debug APK on a runner and attaches it to the GitHub Release when
   a `v*` tag is pushed (or on demand through *Run workflow*, where it lands in the run's artifacts).
-* **Already released: [v1.0.2](https://github.com/lots/ChessClock/releases/tag/v1.0.2)** carries
+* **Already released: [v1.0.6](https://github.com/lots/ChessClock/releases/tag/v1.0.6)** carries
   `CoQChessClock-debug.apk` (27.5 MB, arm64-v8a, debug-signed) — the fastest way to get the native Android app.
   The APK itself is a build artifact and stays out of the repository.
 

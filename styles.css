@@ -671,7 +671,7 @@ kbd {
 
 .pane.has-byo-bar .byo-bar { display: flex; }
 
-/* 一格一段：绿 = 还剩几段，红 = 已经用掉（与 Godot / Defold 两版同一套语义） */
+/* 一格一段：绿 = 还剩几段，红 = 已经用掉（与 Godot 版同一套语义） */
 .byo-bar i {
   flex: 1 1 0;
   border-radius: 999px;
