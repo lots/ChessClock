@@ -204,6 +204,37 @@ test('零第三方依赖：没有库依赖，按钮与命中判定都是自己�
   assert.ok(/side_label/.test(clock), '棋钟界面应仍有白方/黑方标签');
 });
 
+test('拖动滚动：按住往上拖，设置页跟着滚（内容比屏幕高时才有得拖）', () => {
+  const menu = read('menu/menu.gui_script');
+  const ui = read('logic/ui.lua');
+
+  // 手势阈值与状态
+  assert.ok(/local DRAG_SLOP = 8/.test(menu), '应有拖动阈值 DRAG_SLOP');
+  assert.ok(/self\.scroll_y = 0/.test(menu), 'init 里应初始化 scroll_y');
+  // 布局：所有 y 都从 scroll_y 推出来 → 整页跟着手指走
+  assert.ok(/local y = math\.max\(PAD, \(h - total\) \* 0\.5\) - self\.scroll_y/.test(menu),
+    'layout_setup 的起点应减去 scroll_y');
+  assert.ok(/self\.scroll_max = math\.max\(0, self\.content_h - h\)/.test(menu),
+    'scroll_max 应 = 内容高 - 视口高（不小于 0）');
+  // 滚动本身：夹在 [0, scroll_max] 再重排
+  assert.ok(/function set_scroll\(self, y\)/.test(menu), '应有 set_scroll()');
+  assert.ok(/math\.max\(0, math\.min\(self\.scroll_max, y\)\)/.test(menu), 'set_scroll 应夹在 [0, max]');
+  // 手势：按下记起点 → 超过阈值变拖动 → 抬起时没拖动才算点击
+  assert.ok(/function handle_gesture\(self, x, y, pressed, released\)/.test(menu), '应有 handle_gesture()');
+  assert.ok(/self\.gesture = \{ x0 = x, y0 = y, scroll0 = self\.scroll_y or 0, moved = false \}/.test(menu),
+    '按下时应记录起点与起始 scroll_y');
+  assert.ok(/if not self\.gesture\.moved and math\.abs\(dy\) > DRAG_SLOP then/.test(menu),
+    '移动超过 DRAG_SLOP 才判定为拖动');
+  assert.ok(/if was_drag then[\s\S]{0,120}?return true/.test(menu), '拖动后的抬起要吞掉，不能当点击');
+  assert.ok(/return handle_click\(self, x, y\)/.test(menu), '只有没拖动过才走点击判定');
+  // on_input 只认 press / touch_multi（与 ui.pointer_down 同一套动作名）
+  assert.ok(/action_id ~= ui\.ACTION_PRESS and action_id ~= ui\.ACTION_MULTITOUCH/.test(menu),
+    'on_input 应只处理 press / touch_multi');
+  assert.ok(/M\.ACTION_PRESS = hash\("press"\)/.test(ui), 'ui.lua 应导出 ACTION_PRESS');
+  // 自检 / 截图开关
+  assert.ok(/chessclock\.demo_drag/.test(menu) && /chessclock\.demo_scroll/.test(menu),
+    '应有 demo_drag / demo_scroll 调试开关');
+});
 test('标志循环：点 logo 换成下一个（TARUMT → CoQ → Chess → 围棋 → MWA → 回绕）', () => {
   const logos = read('logic/logos.lua');
   const settings = read('logic/settings.lua');

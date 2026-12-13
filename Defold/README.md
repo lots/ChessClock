@@ -27,6 +27,7 @@
 ![浅色主题下的棋钟页](tests/screenshots/clock-light.png)
 ![超时结算层](tests/screenshots/overlay.png)
 ![离开对局的确认卡](tests/screenshots/confirm.png)
+![设置页往下滚（拖动滚动）](tests/screenshots/menu-scrolled.png)
 ![标志循环：CoQ](tests/screenshots/logo-coq.png)
 ![标志循环：围棋](tests/screenshots/logo-weiqi.png)
 
@@ -46,7 +47,7 @@
 | **输入链路（真实点击）** | `tools/click_test.ps1` 往窗口注入真实鼠标点击 | 一次完整通过：模式按钮、START GAME、**拍对侧开表**（`side=b target=w result=start`）、走一手、交换两侧、P/C 暂停继续全部生效（见第五节；这台机器上注入点击偶尔会被系统吞掉，脚本会重试） |
 | **超时结算层** | `tools/screenshot.ps1 -Scene overlay`（1 分钟无加秒 + 键盘 A 开表，等 60 秒） | 结算卡片正常弹出：`BLACK TIME UP / WHITE WINS / 1 min - Sudden death - 0 MOVE`，见 `tests/screenshots/overlay.png` |
 | **字符字形覆盖** | 解析 Defold 内置字体 `vera_mo_bd.ttf` 的 cmap + 静态校验 | `°` `×` 有字形（继续用文字）；`⇵` `⛶` `⚙` `🔊` **没有**，图标按钮已改成 PNG（见第七节） |
-| 工程静态一致性 + 设置单测 | `node tests/run.js` | **23/23 通过**（静态 21 + Lua 单测入口 2；引擎用例 31/31、设置用例 13/13，见第五节） |
+| 工程静态一致性 + 设置单测 | `node tests/run.js` | **24/24 通过**（静态 22 + Lua 单测入口 2；引擎用例 31/31、设置用例 13/13，见第五节） |
 
 **还没验证的**（需要真机或编辑器，属于你接下来要做的事）：
 
@@ -169,6 +170,9 @@ powershell -ExecutionPolicy Bypass -File tools/build_and_run.ps1
 * **交换两侧**：只交换两块面板在屏幕上的**位置**（竖屏即上下互换），不改朝向；
   旋转永远跟着「视觉上第一块」走，所以交换后被旋转的是另一块（与网页版的 `.is-far` 同一套规则）。
   这个选择会存进存档，下一局仍然有效。
+* **设置页可以拖着滚**：内容比屏幕高时（比如手机横放、或窗口调矮），在页面上按住往上拖就能滚，
+  拖到哪算哪、松手不会误触松手处的按钮。手势逻辑在 `menu.gui_script` 的 `handle_gesture()`：
+  按下记起点 → 移动超过 8px 判定为拖动（只滚动）→ 抬起时没拖过才算点击。
 * **点 logo 换标志**：设置页那颗和操作条那颗都能点，在 TARUMT → CoQ → Chess → 围棋 → MWA 之间循环，
   选择随设置保存（图集里五张图都是现成的，换图 = 换 flipbook）。与网页版 / Godot 版同一套。
 * **对局中离开会先问一句**：按齿轮或 `ESC` 时弹出「离开对局？」确认卡（主按钮是**继续对局**），
@@ -288,7 +292,7 @@ powershell -ExecutionPolicy Bypass -File tools/click_test.ps1      # 注入真�
 powershell -ExecutionPolicy Bypass -File tools/click_test.ps1 -PresetId 1 -FlagWaitSeconds 70   # 连超时结算层一起验（约 2 分钟）
 ```
 
-**截图**（`-Scene` 有九个：`menu` / `help` / `preset-open` / `clock` / `clock-byoyomi` / `clock-swapped` / `confirm` / `overlay` / `logo-<id>`）：
+**截图**（`-Scene` 有十个：`menu` / `menu-scrolled` / `help` / `preset-open` / `clock` / `clock-byoyomi` / `clock-swapped` / `confirm` / `overlay` / `logo-<id>`）：
 
 ```bash
 powershell -ExecutionPolicy Bypass -File tools/screenshot.ps1 -Scene menu
@@ -297,6 +301,7 @@ powershell -ExecutionPolicy Bypass -File tools/screenshot.ps1 -Scene help       
 powershell -ExecutionPolicy Bypass -File tools/screenshot.ps1 -Scene clock
 powershell -ExecutionPolicy Bypass -File tools/screenshot.ps1 -Scene clock-byoyomi   # 直接摆读秒残局，不用等 86 秒
 powershell -ExecutionPolicy Bypass -File tools/screenshot.ps1 -Scene clock-swapped   # 不用点鼠标就能拍到交换后的界面
+powershell -ExecutionPolicy Bypass -File tools/screenshot.ps1 -Scene menu-scrolled   # 设置页滚下去 200px
 powershell -ExecutionPolicy Bypass -File tools/screenshot.ps1 -Scene confirm         # 「离开对局？」确认卡
 powershell -ExecutionPolicy Bypass -File tools/screenshot.ps1 -Scene logo-weiqi      # 换成围棋标志后的设置页
 powershell -ExecutionPolicy Bypass -File tools/screenshot.ps1 -Scene overlay         # 按 A 开表 → 等 60 秒 → 拍结算层

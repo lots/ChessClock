@@ -83,6 +83,11 @@ func build() -> void:
 	refresh_language()
 
 
+## 供 DragScroll 用：帮助页的滚动区（这页最长，手机上更要能拖）
+func scroll_container() -> ScrollContainer:
+	return _scroll
+
+
 func refresh_language() -> void:
 	var p: Dictionary = app.palette
 	_back_btn.text = "‹   " + t("overlay.back")

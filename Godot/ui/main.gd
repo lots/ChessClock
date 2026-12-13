@@ -18,6 +18,7 @@ var state := {}
 var setup_view: SetupView
 var help_view: HelpView
 var clock_view: ClockView
+var _drag: DragScroll            ## 手指 / 鼠标按住拖动来滚动（网页版是浏览器自带的能力）
 var overlay: ResultOverlay
 
 var _toast: PanelContainer
@@ -425,6 +426,29 @@ func _on_flag(side: String) -> void:
 
 
 # ------------------------------------------------------------------ 计时循环
+
+##[[ 拖动滚动：把每个输入事件喂给 DragScroll。
+##      DragScroll 只会把「拖动之后的那次抬起」报成 true —— 用 set_input_as_handled() 吞掉，
+##      这样「拖到底手一松正好压在按钮上」不会误触发（网页版也是这个行为）。
+##      只对当前可见的那一页生效：设置页 / 帮助页各有一个滚动区。 ]]
+func _input(event: InputEvent) -> void:
+	var scroll := current_scroll()
+	if scroll == null:
+		return
+	if _drag == null or _drag.container() != scroll:
+		_drag = DragScroll.new(scroll)
+	if _drag.feed(event):
+		get_viewport().set_input_as_handled()
+
+
+## 当前页的滚动区（棋钟页没有滚动区 → 返回 null）
+func current_scroll() -> ScrollContainer:
+	if setup_view != null and setup_view.is_visible_in_tree():
+		return setup_view.scroll_container()
+	if help_view != null and help_view.is_visible_in_tree():
+		return help_view.scroll_container()
+	return null
+
 
 func _process(_delta: float) -> void:
 	var now := now_ms()

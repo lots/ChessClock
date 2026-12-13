@@ -269,8 +269,10 @@ end
      桌面鼠标 → "press"，移动端触摸 → "touch_multi"（TOUCH_MULTI）。
      两者刻意用不同的 action 名：Defold 手册明确说过「触摸不能与其它输入同名」，
      而且这样在日志里一眼就能看出事件是鼠标还是手指。 ]]
-local ACTION_PRESS = hash("press")
-local ACTION_MULTITOUCH = hash("touch_multi")
+M.ACTION_PRESS = hash("press")          -- 供其它脚本复用（menu 的手势判定要用）
+M.ACTION_MULTITOUCH = hash("touch_multi")
+local ACTION_PRESS = M.ACTION_PRESS
+local ACTION_MULTITOUCH = M.ACTION_MULTITOUCH
 
 function M.pointer_down(action_id, action)
   if action_id == ACTION_PRESS then

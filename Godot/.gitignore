@@ -16,3 +16,4 @@ desktop.ini
 # 挪走旧快照后的残留 / 导出日志（构建产物，绝不入库）
 build.bak*/
 build-export.log
+export.log

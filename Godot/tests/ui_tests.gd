@@ -55,6 +55,7 @@ func _run() -> void:
 	_case("最后 10 秒提示音：主时间与读秒都算，一声只响一次", _check_last_ten_tick)
 	_case("图标按钮：一组预定义图标里循环（声音 🔊 ↔ 🔇），点一下换一张、到头绕回", _check_icon_cycle)
 	_case("标志循环：点 logo 换成下一个（TARUMT → CoQ → Chess → 围棋 → MWA → 回绕）", _check_logo_cycle)
+	_case("拖动滚动：手指/鼠标按住往上拖，设置页跟着滚；拖完那一下不误触按钮", _check_drag_scroll)
 
 	print("")
 	print("ui: %d 项断言通过, %d 项失败" % [_passed, _failed])
@@ -242,6 +243,72 @@ func _check_byoyomi_bar() -> void:
 	_eq(bar.fill_color, _app.palette["ok"], "剩下的段应是绿色（ok）")
 	_eq(bar.empty_color, _app.palette["danger"], "已用掉的段应是红色（danger）")
 
+
+## 拖动滚动：ScrollContainer 只认滚轮/滚动条，DragScroll 补上「按住拖」。
+## 用设置页真实的滚动区来验（同步，不依赖帧）。
+func _check_drag_scroll() -> void:
+	var sc: ScrollContainer = _app.setup_view.scroll_container()
+	_ok(sc != null, "设置页应有滚动区")
+	# 前面的用例可能已经把界面切到棋钟页了；拖动只对「看得见的页面」生效
+	var was_setup: bool = _app.setup_view.visible
+	_app.setup_view.visible = true
+	sc.scroll_vertical = 0
+	# 保证有可滚的内容：headless 下窗口未必把设置页挤到溢出，这里直接把上限抬高
+	sc.get_v_scroll_bar().max_value = sc.size.y + 2000.0
+	var drag := DragScroll.new(sc)
+
+
+	var touch := InputEventScreenTouch.new()
+	touch.index = 0
+	touch.pressed = true
+	touch.position = Vector2(180, 600)
+	_eq(drag.feed(touch), false, "按下不该被吞")
+	for i in range(1, 13):
+		var d := InputEventScreenDrag.new()
+		d.index = 0
+		d.position = Vector2(180, 600 - i * 20)
+		drag.feed(d)
+	_ok(sc.scroll_vertical > 100, "往上拖 240px 后滚动位置应明显变大（实际 %d）" % sc.scroll_vertical)
+	_ok(drag.is_dragging(), "拖动中 is_dragging() 为 true")
+
+	var up := InputEventScreenTouch.new()
+	up.index = 0
+	up.pressed = false
+	up.position = Vector2(180, 360)
+	_eq(drag.feed(up), true, "拖动后的抬起要被吞掉（防误触）")
+
+	# 往下拖：不会滚成负数
+	sc.scroll_vertical = 40
+	var drag2 := DragScroll.new(sc)
+	var t2 := InputEventScreenTouch.new()
+	t2.index = 0
+	t2.pressed = true
+	t2.position = Vector2(180, 200)
+	drag2.feed(t2)
+	for i in range(1, 20):
+		var d2 := InputEventScreenDrag.new()
+		d2.index = 0
+		d2.position = Vector2(180, 200 + i * 20)
+		drag2.feed(d2)
+	_eq(sc.scroll_vertical, 0, "往下拖回顶部时夹在 0，不会出现负滚动")
+
+	# 只点一下（位移 2px）：不算拖动，抬起也不吞
+	var drag3 := DragScroll.new(sc)
+	var t3 := InputEventScreenTouch.new()
+	t3.index = 0
+	t3.pressed = true
+	t3.position = Vector2(180, 400)
+	drag3.feed(t3)
+	var u3 := InputEventScreenTouch.new()
+	u3.index = 0
+	u3.pressed = false
+	u3.position = Vector2(180, 402)
+	_eq(drag3.feed(u3), false, "只点一下（位移 2px）不算拖动，不能吞掉点击")
+
+	# 帮助页也有滚动区（那页比设置页还长）
+	_ok(_app.help_view.scroll_container() != null, "帮助页应有滚动区")
+	sc.scroll_vertical = 0
+	_app.setup_view.visible = was_setup
 
 ## 标志循环：点一下换下一个，到头绕回；选择存进 cfg.logo（与网页版 LOGO_ORDER 同一套）
 func _check_logo_cycle() -> void:

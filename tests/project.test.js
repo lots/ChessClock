@@ -643,6 +643,19 @@ test('站点图标（favicon / iOS 主屏）都指向 logo 资源，且 PNG 已�
   });
 });
 
+test('设置页可以拖动滚动：滚动区在 .scroll 里、用浏览器原生滚动（手机上手指一划就动）', () => {
+  // 结构：设置页包含一个 .scroll 容器（内容的滚动由它负责，页头/页脚固定）
+  const setupBlock = html.slice(html.indexOf('<main id="screen-setup"'), html.indexOf('id="screen-clock"'));
+  assert.ok(/class="scroll"/.test(setupBlock), '设置页应有 .scroll 滚动区');
+  // 样式：竖向滚动 + 触摸惯性；不能是 overflow:hidden / touch-action:none（那会拖不动）
+  const rule = (css.match(/\.scroll\s*\{[^}]*\}/) || [''])[0];
+  assert.ok(/overflow-y:\s*auto/.test(rule), '.scroll 应为 overflow-y: auto');
+  assert.ok(/-webkit-overflow-scrolling:\s*touch/.test(rule), '.scroll 应开启触摸惯性滚动');
+  assert.ok(!/touch-action:\s*none/.test(css), '不能有 touch-action: none（会禁掉拖动）');
+  // body 的 touch-action 只能是 manipulation / auto / pan-y 这类允许平移的值
+  const bodyRule = (css.match(/(^|\n)body\s*\{[^}]*\}/) || [''])[0];
+  assert.ok(/touch-action:\s*(manipulation|auto|pan-y)/.test(bodyRule), 'body 的 touch-action 必须允许上下平移');
+});
 test('图标按钮：一组预定义图标里循环（声音 🔊 ↔ 🔇），点一下换一张、到头绕回', () => {
   // 图标集声明：声音按钮恰好两张，顺序是「开、关」
   assert.ok(/var ICON_SETS = \{[\s\S]{0,120}?sound: \['🔊', '🔇'\]/.test(app),

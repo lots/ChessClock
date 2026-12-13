@@ -61,6 +61,9 @@ local PRESETS_BYOYOMI = {
 }
 
 local PRESET_SLOTS = #PRESETS_CHESS        -- 11 个入口；读秒只有 8 档，多的禁用
+-- 手指/鼠标拖动超过这么多像素就算「拖动」，不再是点击（与网页版浏览器的手感接近）
+local DRAG_SLOP = 8
+
 local PRESET_BOX_H = 62                    -- 下拉框本身的高度
 local PRESET_OPT_H = 56                    -- 浮层里每一档的高度
 local PRESET_OPT_GAP = 6
@@ -295,7 +298,12 @@ local function layout_setup(self)
   local w, h = ui.screen()
   local inner = w - PAD * 2
   local total = setup_height(self)
-  local y = math.max(PAD, (h - total) * 0.5)
+  --[[ 内容比屏幕高时从 PAD 开始排；scroll_y 是「往上拖了多少」，
+       所有 y 都从这里推出来，所以只要减掉它，整页就跟着手指走。 ]]
+  self.view_h = h
+  self.content_h = total + PAD * 2
+  self.scroll_max = math.max(0, self.content_h - h)
+  local y = math.max(PAD, (h - total) * 0.5) - self.scroll_y
 
   gui.set_position(self.nodes.backdrop, vmath.vector3(w * 0.5, h * 0.5, 0))
   gui.set_size(self.nodes.backdrop, vmath.vector3(w, h, 0))
@@ -697,11 +705,28 @@ function init(self)
     self.page = "help"
   end
   self.preset_open = (sys.get_config_int("chessclock.demo_preset_open", 0) == 1)
+  --[[ 滚动状态：scroll_y = 已经往上拖了多少，scroll_max = 还能拖多少。
+       内容比屏幕高才有得拖（见 layout_setup），否则永远是 0。 ]]
+  self.scroll_y = 0
+  self.scroll_max = 0
+  self.scroll_max_applied = -1
+  self.view_h = 0
+  self.content_h = 0
+  self.gesture = nil
   ui.set_theme(self.cfg.theme)
   self.theme = ui.theme_name()
   build(self)
   refresh(self)                     -- 先写文案，layout 才能按文字宽度左对齐
   layout(self)
+  -- 截图 / 自检用：直接滚到某个位置（--config=chessclock.demo_scroll=200）
+  local demo_scroll = sys.get_config_int("chessclock.demo_scroll", -1)
+  if demo_scroll >= 0 then
+    set_scroll(self, demo_scroll)
+  end
+  -- 自检用：模拟一次「按下 → 往上拖 240px → 抬手」（--config=chessclock.demo_drag=1）
+  if sys.get_config_int("chessclock.demo_drag", 0) == 1 then
+    demo_drag(self)
+  end
   wire_buttons(self)
 end
 
@@ -738,15 +763,27 @@ end
 
      调试：--config=chessclock.debug_input=1 时把每次按压打进日志，
      tools/click_test.ps1 正是靠这行判断"这次点击游戏到底收到没有"。 ]]
-function on_input(self, action_id, action)
-  local down, px, py = ui.pointer_down(action_id, action)
-  if not down then return false end
-
-  if DEBUG_INPUT then
-    print(string.format("DBG menu input action=%s pressed=true x=%.1f y=%.1f",
-      tostring(action_id), px, py))
+--[[ 滚到某个位置（夹在 [0, scroll_max]）并重排。
+     拖动时每帧调用一次：menu 只有几十个节点，重排一次的开销可以忽略。 ]]
+function set_scroll(self, y)
+  self.scroll_max = math.max(0, (self.content_h or 0) - (self.view_h or 0))
+  local next_y = math.max(0, math.min(self.scroll_max, y))
+  if math.abs(next_y - (self.scroll_y or 0)) < 0.5 and self.scroll_max == (self.scroll_max_applied or -1) then
+    return
   end
+  self.scroll_y = next_y
+  self.scroll_max_applied = self.scroll_max
+  dbg("scroll", string.format("%.0f/%.0f", self.scroll_y, self.scroll_max))
+  layout(self)
+end
 
+--[[ 抬起时才算「点击」：在按钮列表里找命中的那个（倒序，后建的优先）。
+     ui.pick 内部是 gui.pick_node：它自己换算坐标空间，而且 disabled 的节点
+     不可点 —— 所以「读秒段数」那一行被隐藏时不会误触。
+
+     下拉浮层打开时只认「浮层里的选项」和「下拉框本身」，点在别处等于关闭 ——
+     否则浮层背后的按钮（比如「开始对局」）会在视觉上被遮住却还能点到。 ]]
+function handle_click(self, px, py)
   if self.preset_open then
     for i = #self.buttons, 1, -1 do
       local b = self.buttons[i]
@@ -771,4 +808,85 @@ function on_input(self, action_id, action)
     end
   end
   return false
+end
+
+--[[ 指针输入：按下 → 可能要拖 → 抬起才算点击。
+
+     以前是「一按下就判定点击」，所以手指往下划的时候会先点中划过的那颗按钮；
+     现在改成手势机：按下只记起点，移动超过 DRAG_SLOP 就变成拖动（只滚动，不再触发按钮），
+     抬起时若没拖动过才当点击。
+
+     调试：--config=chessclock.debug_input=1 时把每次按压打进日志，
+     tools/click_test.ps1 正是靠这行判断"这次点击游戏到底收到没有"。 ]]
+--[[ 手势本体：按下 / 移动 / 抬起。抽出来是为了自检能直接喂坐标
+     （demo_drag），不必伪造 Defold 的 action 表。 ]]
+function handle_gesture(self, x, y, pressed, released)
+  if pressed then
+    self.gesture = { x0 = x, y0 = y, scroll0 = self.scroll_y or 0, moved = false }
+    return true
+  end
+
+  if self.gesture then
+    local dy = self.gesture.y0 - y
+    if not self.gesture.moved and math.abs(dy) > DRAG_SLOP then
+      self.gesture.moved = true
+      dbg("menu drag begin", string.format("dy=%.1f", dy))
+    end
+    if self.gesture.moved then
+      set_scroll(self, self.gesture.scroll0 + dy)
+    end
+  end
+
+  if released then
+    local was_drag = self.gesture and self.gesture.moved
+    self.gesture = nil
+    if was_drag then
+      dbg("menu drag end", "click suppressed")
+      return true
+    end
+    return handle_click(self, x, y)
+  end
+
+  return self.gesture ~= nil
+end
+
+--[[ 指针输入：按下 → 可能要拖 → 抬起才算点击。
+     以前是「一按下就判定点击」，所以手指往下划的时候会先点中划过的那颗按钮。 ]]
+function on_input(self, action_id, action)
+  if action_id ~= ui.ACTION_PRESS and action_id ~= ui.ACTION_MULTITOUCH then
+    return false
+  end
+
+  -- 按下那一帧交给 ui.pointer_down 统一取坐标（鼠标 / 多点触摸两套命名都在里面处理）
+  local down, px, py = ui.pointer_down(action_id, action)
+  if down then
+    if DEBUG_INPUT then
+      print(string.format("DBG menu input action=%s pressed=true x=%.1f y=%.1f",
+        tostring(action_id), px, py))
+    end
+    return handle_gesture(self, px, py, true, false)
+  end
+
+  -- 按住期间用 action 的实时坐标（拖动靠它）
+  local x, y = action.x, action.y
+  if action.touch and #action.touch > 0 then
+    x, y = action.touch[1].x, action.touch[1].y
+  end
+  return handle_gesture(self, x, y, false, action.released)
+end
+
+--[[ 手势自检（没有鼠标注入也能验证拖动）：
+     --config=chessclock.demo_drag=1 → 进来先往上拖 240px，再在「开始对局」的位置抬起，
+     日志里能看到 DBG menu drag begin / DBG menu drag end，scroll 会变大，
+     而**不会**真的开始对局（拖动后的抬手不算点击）。 ]]
+function demo_drag(self)
+  local w, h = ui.screen()
+  local x = w * 0.5
+  local y0 = h * 0.55
+  handle_gesture(self, x, y0, true, false)
+  for i = 1, 12 do
+    handle_gesture(self, x, y0 - i * 20, false, false)
+  end
+  handle_gesture(self, x, y0 - 240, false, true)
+  dbg("drag", string.format("demo scroll=%.0f max=%.0f", self.scroll_y or -1, self.scroll_max or -1))
 end

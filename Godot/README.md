@@ -22,7 +22,7 @@
 
 > **In English**: a Godot 4 port of the HTML5 chess/Weiqi clock in the repository root. Same timing engine,
 > same bilingual copy, same three themes. Pure-logic `logic/engine.gd` mirrors `engine.js` and is cross-checked
-> against it automatically (`tests/project_spec.js`): 31 ported engine tests, 23 headless UI tests and 431
+> against it automatically (`tests/project_spec.js`): 31 ported engine tests, 24 headless UI tests and 431
 > cross-checks pass, and every screenshot below was captured from the running game, not from the editor.
 > **This is the mobile version** — its main artifact is an Android APK to install on a phone; running it on a PC
 > is for development and testing, and it is better tested than the Defold port.
@@ -50,7 +50,7 @@
 | 验证项 | 方法 | 结果 |
 | --- | --- | --- |
 | 计时语义（加秒 / 延时 / 读秒 / 超时） | `godot --headless --script res://tests/engine_tests.gd`（与网页版一一对应的 31 个用例） | **31/31 通过，220 项断言** |
-| 界面交互链路 | `tests/ui_tests.gd`：真的把 `main.tscn` 实例化出来，开表 / 拍钟 / 暂停 / 交换 / 对坐 / 换主题 / 换语言 / 超时 / 再来一局 / 返回设置 / 怎么用页  / 预设下拉框 / 读秒段数条 / 0 时间规则 / 图标与标志循环 / 按钮接线 / 存档往返 | **23/23 通过，156 项断言** |
+| 界面交互链路 | `tests/ui_tests.gd`：真的把 `main.tscn` 实例化出来，开表 / 拍钟 / 暂停 / 交换 / 对坐 / 换主题 / 换语言 / 超时 / 再来一局 / 返回设置 / 怎么用页  / 预设下拉框 / 读秒段数条 / 0 时间规则 / 图标与标志循环 / 按钮接线 / 存档往返 | **24/24 通过，168 项断言** |
 | 与网页版的一致性 | `node tests/project_spec.js` 读 `tests/out/spec_dump.json`，与 `engine.js` / `i18n.js` / `app.js` / `styles.css` 比对 | **443 项全部通过** |
 | 资源引用 | 同一个脚本扫描所有 `.gd` 里的 `res://` 路径与工程文件 | 11 处引用全部存在 |
 | 界面外观 | `tools/screenshot.ps1`：每种画面跑一次真实渲染并存 PNG（上面嵌了 12 张，脚本一共能出 17 张） | 竖屏 / 横屏 / 三套主题 / 中英双语 / 交换 / 暂停 / 结算 / 确认框均已核对 |
@@ -270,12 +270,13 @@ Godot/
 │   ├── help_view.gd           「怎么用」说明页（设置页里那个入口点进来的）
 │   ├── clock_view.gd          棋钟页：两块面板 + 操作条 + 对坐旋转 + 交换 + 字号自适应 + 读秒段数条
 │   ├── byoyomi_bar.gd         读秒段数条（_draw 绘制）：绿 = 还剩、红 = 已用，倒计时段按比例变红
+│   ├── drag_scroll.gd         手指/鼠标按住拖动来滚动（ScrollContainer 本身只认滚轮和滚动条）
 │   ├── overlay_view.gd        超时结算层 / 返回确认框
 │   ├── clock_face_icon.gd     结算层那个小钟面（用代码画，不用 emoji）
 │   └── ui_kit.gd              建控件的小工具（对应 CSS 的那些规则）
 ├── tests/
 │   ├── engine_tests.gd        ★ 31 个计时用例（与 tests/engine.test.js 一一对应）
-│   ├── ui_tests.gd            ★ 23 个界面集成用例（无头跑真实场景）
+│   ├── ui_tests.gd            ★ 24 个界面集成用例（无头跑真实场景）
 │   ├── dump_spec.gd           把关键数据导出成 JSON，供 Node 与网页版比对
 │   ├── project_spec.js        ★ 与网页版逐个比对（常量 / 文案 / 预设 / 默认值 / 色值 / 资源）
 │   ├── run_tests.ps1          一键测试入口
@@ -324,7 +325,7 @@ powershell -ExecutionPolicy Bypass -File tests/run_tests.ps1     # 全部（推�
 # 计时引擎（31 个用例，不需要窗口）
 godot --headless --path . --script res://tests/engine_tests.gd
 
-# 界面集成（23 个用例，不需要窗口）
+# 界面集成（24 个用例，不需要窗口）
 godot --headless --path . --script res://tests/ui_tests.gd
 
 # 与网页版逐个比对（需要先跑 dump_spec.gd 生成 tests/out/spec_dump.json）

@@ -587,6 +587,11 @@ func apply_layout() -> void:
 
 
 ## 把设置页滚到底（截图 / 目视检查页面最下面那一块，比如「怎么用」入口）
+## 供 DragScroll 用：设置页的滚动区（手指拖动 / 鼠标拖动都靠它）
+func scroll_container() -> ScrollContainer:
+	return _scroll
+
+
 func scroll_to_bottom() -> void:
 	_scroll.scroll_vertical = 1 << 24
 

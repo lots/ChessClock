@@ -9,7 +9,7 @@
 # 说明：Defold 的游戏窗口是 OpenGL 窗口，用 PrintWindow 抓会黑屏，所以这里用
 #       CopyFromScreen 抓窗口所在的屏幕区域（因此窗口不能被别的窗口遮挡）。
 param(
-  [ValidateSet('menu', 'help', 'preset-open', 'clock', 'clock-byoyomi', 'clock-swapped', 'confirm', 'overlay', 'logo-tarumt', 'logo-coq', 'logo-chess', 'logo-weiqi', 'logo-mwa')]
+  [ValidateSet('menu', 'menu-scrolled', 'help', 'preset-open', 'clock', 'clock-byoyomi', 'clock-swapped', 'confirm', 'overlay', 'logo-tarumt', 'logo-coq', 'logo-chess', 'logo-weiqi', 'logo-mwa')]
   [string]$Scene = 'menu',
   [ValidateSet('', 'light', 'medium', 'dark')]
   [string]$Theme = '',
@@ -126,6 +126,11 @@ if ($Scene -like 'logo-*') {
   $id = $Scene.Substring(5)
   $args2 += @('--config=chessclock.demo_logo=' + $id)
   if (-not $Out) { $Out = 'tests/screenshots/logo-' + $id + '.png' }
+}
+# menu-scrolled：设置页往下滚 200px（证明内容比屏幕高时能拖/能滚）
+if ($Scene -eq 'menu-scrolled') {
+  $args2 += @('--config=chessclock.demo_scroll=200', '--config=display.height=844')
+  if (-not $Out) { $Out = 'tests/screenshots/menu-scrolled.png' }
 }
 # confirm：进棋钟页后直接弹出「离开对局？」确认卡（demo_confirm）
 if ($Scene -eq 'confirm') {
